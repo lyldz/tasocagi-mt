@@ -45,6 +45,11 @@ jobs:
             echo "TASOCAGI_KEYSTORE_PATH=${RUNNER_TEMP}/tasocagi-release.jks" >> "$GITHUB_ENV"
           fi
 
+      - name: Sync web UI assets into Android APK
+        run: |
+          mkdir -p android/app/src/main/assets/web
+          cp -r static/* android/app/src/main/assets/web/
+
       - name: Build Android APK
         working-directory: android
         env:

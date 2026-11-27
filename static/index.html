@@ -6,19 +6,19 @@
   <title>Ilgın Belediyesi Taş Ocağı — Vardiya Takip Uygulaması</title>
   <meta name="description" content="Ilgın Belediyesi Fen İşleri Taş Ocağı 20 kişilik personel vardiya, fazla mesai, itiraz ve aylık puantaj takip sistemi." />
   <meta name="theme-color" content="#0F4C81" />
-  <link rel="icon" type="image/svg+xml" href="/icon.svg" />
-  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="manifest" href="./manifest.json" />
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
-  <link rel="stylesheet" href="/styles.css" />
+  <link rel="stylesheet" href="./styles.css" />
 </head>
 <body>
   <!-- LOGIN VIEW -->
   <section id="login-view" class="login-shell">
     <div class="login-card">
       <div class="brand-lockup">
-        <img src="/icon.svg" alt="Taş Ocağı Vardiya Takip Logosu" class="brand-icon" />
+        <img src="./icon.svg" alt="Taş Ocağı Vardiya Takip Logosu" class="brand-icon" />
         <div>
           <div class="brand-eyebrow">Ilgın Belediyesi • Fen İşleri</div>
           <h1 class="brand-title">Taş Ocağı Vardiya Takip</h1>
@@ -116,7 +116,7 @@
     <header class="topbar">
       <div class="topbar-inner">
         <div class="topbar-brand">
-          <img src="/icon.svg" alt="Logo" />
+          <img src="./icon.svg" alt="Logo" />
           <div>
             <div class="topbar-title">Taş Ocağı Vardiya Takip</div>
             <div class="topbar-sub">Ilgın Belediyesi Fen İşleri</div>
@@ -129,7 +129,7 @@
             <span id="top-user-role" class="role-tag"></span>
           </div>
           <button id="btn-updater" type="button" class="btn btn-secondary btn-sm" title="Uygulama içi güncelleyici">
-            v<span id="top-version">1.0.0</span>
+            v<span id="top-version">1.2.0</span>
           </button>
           <button id="btn-change-pw" type="button" class="btn btn-ghost btn-sm">Şifre</button>
           <button id="btn-logout" type="button" class="btn btn-ghost btn-sm">Çıkış</button>
@@ -152,6 +152,7 @@
   <!-- TOAST -->
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/app.js"></script>
+  <script src="./local-api.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
