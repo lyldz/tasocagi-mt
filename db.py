@@ -282,6 +282,7 @@ def enforce_retention_policy(
 
 
 SAMPLE_WORKERS = [
+    ("10000000003", "Lütfi Yıldız (Personel)", "Taş Ocağı — Saha Personeli (Test)"),
     ("20000000101", "Ahmet Yılmaz", "Konkasör — Kırıcı Operatörü"),
     ("20000000202", "Mehmet Kaya", "Ocak Aynası — Ekskavatör Operatörü"),
     ("20000000303", "Mustafa Demir", "Sevkiyat — Kamyon Şoförü"),
@@ -299,7 +300,6 @@ SAMPLE_WORKERS = [
     ("20000001515", "Kadir Kurt", "Stok Sahası — Saha Personeli"),
     ("20000001616", "Fatih Özdemir", "Stok Sahası — Loder Operatörü"),
     ("20000001717", "Emre Aksoy", "Sevkiyat — Kamyon Şoförü"),
-    ("20000001818", "Serkan Polat", "Bakım Atölyesi — Elektrik Teknisyeni"),
 ]
 
 

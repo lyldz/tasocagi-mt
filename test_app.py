@@ -168,9 +168,9 @@ class VardiyaTakipTest(unittest.TestCase):
         self.assertEqual(r_xlsx.status_code, 200)
         self.assertGreater(len(r_xlsx.data), 1000)
 
-        # Admin delegates foreman authority to worker #3
+        # Admin delegates foreman authority to worker #4 (Ahmet Yılmaz)
         r_del = self.client.put(
-            "/api/workers/3",
+            "/api/workers/4",
             json={"full_name": "Ahmet Yılmaz", "title": "Konkasör — Kırıcı Operatörü", "role": "foreman", "active": True},
         )
         self.assertEqual(r_del.status_code, 200)
@@ -197,7 +197,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "1.2.0")
+        self.assertEqual(r.get_json()["version"], "1.2.1")
 
 
 if __name__ == "__main__":

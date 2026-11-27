@@ -8,9 +8,9 @@
 
   if (window.location.protocol !== 'file:') return;
 
-  const STORAGE_KEY = 'tasocagi_mt_local_db_v120';
-  const SESSION_KEY = 'tasocagi_mt_local_session_v120';
-  const APP_VERSION = '1.2.0';
+  const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
+  const SESSION_KEY = 'tasocagi_mt_local_session_v121';
+  const APP_VERSION = '1.2.1';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
@@ -44,6 +44,7 @@
   }
 
   const SAMPLE_WORKERS = [
+    ['10000000003', 'Lütfi Yıldız (Personel)', 'Taş Ocağı — Saha Personeli (Test)', 'kadrolu', '#059669'],
     ['20000000101', 'Ahmet Yılmaz', 'Konkasör — Kırıcı Operatörü', 'kadrolu', '#059669'],
     ['20000000202', 'Mehmet Kaya', 'Ocak Aynası — Ekskavatör Operatörü', 'kadrolu', '#059669'],
     ['20000000303', 'Mustafa Demir', 'Sevkiyat — Kamyon Şoförü', 'kadrolu', '#059669'],
@@ -60,8 +61,7 @@
     ['20000001414', 'Murat Koç', 'Bakım Atölyesi — Kaynak Ustası', 'kadrolu', '#059669'],
     ['20000001515', 'Kadir Kurt', 'Stok Sahası — Saha Personeli', 'iskur', '#D97706'],
     ['20000001616', 'Fatih Özdemir', 'Stok Sahası — Loder Operatörü', 'kadrolu', '#059669'],
-    ['20000001717', 'Emre Aksoy', 'Sevkiyat — Kamyon Şoförü', 'kadrolu', '#059669'],
-    ['20000001818', 'Serkan Polat', 'Bakım Atölyesi — Elektrik Teknisyeni', 'gecici', '#7C3AED']
+    ['20000001717', 'Emre Aksoy', 'Sevkiyat — Kamyon Şoförü', 'kadrolu', '#059669']
   ];
 
   function createSeedDb() {
