@@ -1,0 +1,16 @@
+{
+  "name": "Ilgın Belediyesi Taş Ocağı — Vardiya Takip",
+  "short_name": "Vardiya Takip",
+  "description": "Ilgın Belediyesi Fen İşleri Taş Ocağı Vardiya ve Mesai Takip Uygulaması",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#F6F5F1",
+  "theme_color": "#0F4C81",
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml"
+    }
+  ]
+}

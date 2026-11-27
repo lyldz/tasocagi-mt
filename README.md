@@ -1,0 +1,42 @@
+# Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip Uygulaması (v1.0.0)
+
+Ilgın Belediyesi Fen İşleri bünyesindeki 20 kişilik taş ocağı kadrosu için geliştirilmiş vardiya, fazla mesai, bayram çarpanı, itiraz/onay, ay sonu kesimi ve resmi Word (`.docx`) / Excel (`.xlsx`) paylaşım uygulaması.
+
+## Öne Çıkan Özellikler
+
+- **20 Kişilik Kadro Yapısı**: 1 Yönetici (hem çalışan hem yönetici — **Lütfi Yıldız**), 1 Çavuş (hem çalışan hem çavuş) ve 18 Personel.
+- **TC Kimlik No + Şifre Zorunlu Giriş**: PBKDF2-SHA256 ile güvenli şifreleme.
+- **Personel Ekranı (Sade & Gizlilik Odaklı)**:
+  - Büyük özet kart: *"Bu ay henüz fazla mesainiz yok"* veya *"Şu an bu ay ekstra X saat çalıştınız"*.
+  - 6 ayda bir güncellenen mesai saat ücreti ve **Bayram/Resmi Tatil çarpanı (`2x`)** ile **kesintisiz** hesaplama.
+  - Sadece kendi paneli ve kendi çalıştığı günlerde **birlikte gelen arkadaşlarının yalnızca isimleri** görünür (başkalarının saati, mesaisi veya ücreti görünmez).
+  - Personel veri girişi yapamaz; **Mesai Bildir** veya **İtiraz Et** ile Yönetici ve Çavuş onayına gönderir. Onaylanmadan mesai eklenmez.
+  - Personel için WhatsApp/dosya paylaşımı ve dışa aktarım kapalıdır.
+- **Yönetici & Çavuş Ekranı**:
+  - **Aktif Takvim & Hızlı Günlük Giriş**: Tek tıkla *"Herkesi Geldi İşaretle"* ve `+1/+2/+3/+4/Bayram/-1/İzin/Yok` butonları.
+  - **Ortak Onay & İtiraz Yönetimi**: Her talep hem Yönetici hem Çavuş ekranına düşer; karşılıklı görüş notu eklenip ortak kararla onaylanır veya reddedilir.
+  - **Word (`.docx`), Excel (`.xlsx`) ve WhatsApp Paylaşımı**: Belediye içi resmi aktarım için **TC Kimlik No, Ad Soyad, Tarih ve Toplam Saat** dökümü + imza bloğu.
+  - **Değişiklik Kayıtları (Audit Log)**: Her değişiklik *Önceki → Yeni* şeklinde loglanır; yalnızca Yönetici ve Çavuş görebilir.
+  - **Yönetici Yetki Devri**: Yönetici dilediği personele Çavuş (veri giriş/onay/paylaşım) yetkisi verebilir veya geri alabilir.
+  - **Ay Sonu Kesimi & 3 Aylık Kayıt Politikası**: Ay kesildiğinde kilitlenir, yeni aya geçilir; 3 aydan eski kayıtlar otomatik silinir.
+  - **Uygulama İçi Güncelleyici (`v1.0.0`)**: GitHub Releases (`lyldz/tasocagi-takip`) üzerinden yeni sürüm kontrolü.
+
+## Sunucuda Çalıştırma
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+
+# Deneme modu açık (varsayılan şifreler: 123456)
+python3 app.py
+
+# Canlı ortam (demo giriş kutusu kapalı, özel gizli anahtar ile)
+VARDIYA_DEMO_MODE=0 VARDIYA_SECRET_KEY="uzun-gizli-anahtar" gunicorn -w 2 -b 0.0.0.0:5055 "app:app"
+```
+
+## Deneme Hesapları (Şifre: `123456`)
+
+- **Yönetici (Lütfi Yıldız)**: `10000000001`
+- **Çavuş (Kemal Özkan)**: `10000000002`
+- **Örnek Personel (Ahmet Yılmaz)**: `20000000101`
