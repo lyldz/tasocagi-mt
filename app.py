@@ -33,7 +33,7 @@ STATIC_DIR = os.path.join(BASE_DIR, "static")
 
 APP_VERSION = "1.0.0"
 APP_BUILD_DATE = "2026-11-27"
-GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-takip")
+GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
 app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="")
 app.secret_key = os.environ.get("VARDIYA_SECRET_KEY") or secrets.token_hex(32)

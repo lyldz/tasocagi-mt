@@ -19,7 +19,7 @@ Ilgın Belediyesi Fen İşleri bünyesindeki 20 kişilik taş ocağı kadrosu i�
   - **Değişiklik Kayıtları (Audit Log)**: Her değişiklik *Önceki → Yeni* şeklinde loglanır; yalnızca Yönetici ve Çavuş görebilir.
   - **Yönetici Yetki Devri**: Yönetici dilediği personele Çavuş (veri giriş/onay/paylaşım) yetkisi verebilir veya geri alabilir.
   - **Ay Sonu Kesimi & 3 Aylık Kayıt Politikası**: Ay kesildiğinde kilitlenir, yeni aya geçilir; 3 aydan eski kayıtlar otomatik silinir.
-  - **Uygulama İçi Güncelleyici (`v1.0.0`)**: GitHub Releases (`lyldz/tasocagi-takip`) üzerinden yeni sürüm kontrolü.
+  - **Uygulama İçi Güncelleyici (`v1.0.0`)**: GitHub Releases (`lyldz/tasocagi-mt`) üzerinden yeni sürüm kontrolü.
 
 ## Sunucuda Çalıştırma
 

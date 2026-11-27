@@ -231,7 +231,7 @@
     state.pendingCount = me.pending_objections_count || 0;
     state.overtimeRate = me.overtime_rate || state.overtimeRate;
     state.appVersion = me.app_version || '1.0.0';
-    state.githubRepo = me.github_repo || 'lyldz/tasocagi-takip';
+    state.githubRepo = me.github_repo || 'lyldz/tasocagi-mt';
     if (!state.selectedMonth) state.selectedMonth = state.activeMonth;
     if (!state.selectedDate || !state.selectedDate.startsWith(state.selectedMonth)) {
       state.selectedDate = state.today.startsWith(state.selectedMonth)

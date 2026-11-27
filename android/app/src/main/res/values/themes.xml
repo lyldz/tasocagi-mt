@@ -1,0 +1,8 @@
+<resources>
+  <style name="Theme.TasOcagiMT" parent="Theme.AppCompat.Light.NoActionBar">
+    <item name="colorPrimary">#0F4C81</item>
+    <item name="colorPrimaryDark">#0B3A63</item>
+    <item name="colorAccent">#D97706</item>
+    <item name="android:statusBarColor">#0F4C81</item>
+  </style>
+</resources>

@@ -1,0 +1,86 @@
+name: Build & Release TasOcagi MT (Android APK + Python Tests)
+
+on:
+  push:
+    branches: [ main ]
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  test-and-build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Run Python backend & privacy tests
+        run: |
+          pip install -r requirements.txt
+          python -m unittest discover -v
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Decode release keystore from GitHub Secrets (optional)
+        env:
+          KEYSTORE_B64: ${{ secrets.TASOCAGI_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KEYSTORE_B64" ]; then
+            echo "$KEYSTORE_B64" | base64 -d > "${RUNNER_TEMP}/tasocagi-release.jks"
+            echo "TASOCAGI_KEYSTORE_PATH=${RUNNER_TEMP}/tasocagi-release.jks" >> "$GITHUB_ENV"
+          fi
+
+      - name: Build Android APK
+        working-directory: android
+        env:
+          TASOCAGI_KEYSTORE_PASS: ${{ secrets.TASOCAGI_KEYSTORE_PASS }}
+          TASOCAGI_KEY_ALIAS: ${{ secrets.TASOCAGI_KEY_ALIAS }}
+          TASOCAGI_KEY_PASS: ${{ secrets.TASOCAGI_KEY_PASS }}
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleRelease
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/tasocagi-release.jks"
+
+      - name: Prepare APK artifact
+        run: |
+          TAG="${GITHUB_REF_NAME}"
+          if [[ "$TAG" != v* ]]; then TAG="v1.0.0"; fi
+          cp android/app/build/outputs/apk/release/app-release.apk "tasocagi-mt-${TAG}.apk"
+
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: tasocagi-mt-apk
+          path: tasocagi-mt-*.apk
+
+      - name: Publish GitHub Release on tag
+        if: startsWith(github.ref, 'refs/tags/v')
+        uses: softprops/action-gh-release@v2
+        with:
+          name: "Taş Ocağı Vardiya Takip ${{ github.ref_name }}"
+          body: |
+            Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip ${{ github.ref_name }}:
+            - **20 Kişilik Kadro (1 Yönetici + 1 Çavuş + 18 Personel)** ve çalışma yeri takibi.
+            - **Personel Ekranı:** Büyük aylık mesai özeti, 6 aylık ücret & Bayram/Resmi Tatil çarpanı (`2x`) kesintisiz hesabı, aktif takvim, birlikte gelenlerin yalnızca isimleri ve **Mesai Bildir / İtiraz Et**.
+            - **Yönetici & Çavuş Ekranı:** Tek dokunuşla günlük vardiya/mesai girişi, ortak onay ekranı, **TC + Tarih bazlı Word (`.docx`) / Excel (`.xlsx`) & WhatsApp paylaşımı**, yetki devri, ay sonu kesimi, 3 aylık otomatik temizlik ve değişiklik günlüğü (Audit Log).
+            - **Android Uygulama İçi Güncelleyici:** Yeni sürüm çıktığında doğrudan GitHub Releases üzerinden indirip kurar.
+          files: tasocagi-mt-*.apk
+          make_latest: true
