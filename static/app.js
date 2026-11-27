@@ -196,9 +196,61 @@
     const errEl = document.getElementById('login-error');
     errEl.classList.add('hidden');
     const tc_no = document.getElementById('login-tc').value.trim();
-    const password = document.getElementById('login-password').value;
+    const password = document.getElementById('login-password').value.trim();
     try {
       await api('/api/login', { method: 'POST', body: { tc_no, password } });
+      await checkSession();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  });
+
+  const authTabLogin = document.getElementById('auth-tab-login');
+  const authTabRegister = document.getElementById('auth-tab-register');
+  const loginFormEl = document.getElementById('login-form');
+  const registerFormEl = document.getElementById('register-form');
+
+  authTabLogin.addEventListener('click', () => {
+    loginFormEl.classList.remove('hidden');
+    registerFormEl.classList.add('hidden');
+    authTabLogin.className = 'btn btn-primary btn-sm';
+    authTabRegister.className = 'btn btn-ghost btn-sm';
+    document.getElementById('login-error').classList.add('hidden');
+  });
+
+  authTabRegister.addEventListener('click', () => {
+    registerFormEl.classList.remove('hidden');
+    loginFormEl.classList.add('hidden');
+    authTabRegister.className = 'btn btn-primary btn-sm';
+    authTabLogin.className = 'btn btn-ghost btn-sm';
+    document.getElementById('login-error').classList.add('hidden');
+  });
+
+  registerFormEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    errEl.classList.add('hidden');
+    const pin1 = document.getElementById('reg-pin').value.trim();
+    const pin2 = document.getElementById('reg-pin2').value.trim();
+    if (pin1 !== pin2) {
+      errEl.textContent = 'Girdiğiniz 4 haneli şifreler birbiriyle eşleşmiyor.';
+      errEl.classList.remove('hidden');
+      return;
+    }
+    try {
+      await api('/api/register', {
+        method: 'POST',
+        body: {
+          tc_no: document.getElementById('reg-tc').value.trim(),
+          full_name: document.getElementById('reg-name').value.trim(),
+          birth_date: document.getElementById('reg-birth').value,
+          phone: document.getElementById('reg-phone').value.trim(),
+          title: document.getElementById('reg-title').value.trim(),
+          password: pin1
+        }
+      });
+      showToast('Kaydınız oluşturuldu, hoş geldiniz!', 'success');
       await checkSession();
     } catch (err) {
       errEl.textContent = err.message;
@@ -841,7 +893,7 @@
         <div class="quick-row" data-uid="${w.id}">
           <div class="quick-row-head">
             <div>
-              <div class="worker-name">${esc(w.full_name)}</div>
+              <div class="worker-name">${esc(w.full_name)} ${renderEmpBadge(w)}</div>
               <div class="worker-place">${esc(w.title)}</div>
             </div>
             ${badge}
@@ -1021,7 +1073,7 @@
                 <tr>
                   <td class="tabular">${idx + 1}</td>
                   <td>
-                    <div class="worker-name">${esc(r.full_name)}</div>
+                    <div class="worker-name">${esc(r.full_name)} ${renderEmpBadge(r)}</div>
                     <div class="worker-place">${esc(r.title)}</div>
                   </td>
                   <td class="tabular"><strong>${r.days_worked}</strong> gün</td>
@@ -1494,10 +1546,11 @@
             <thead>
               <tr>
                 <th>#</th>
-                <th>Ad Soyad</th>
+                <th>Ad Soyad & İstihdam</th>
                 <th>Çalışma Yeri / Görevi</th>
                 <th>Rol</th>
                 <th>TC Kimlik No</th>
+                ${isAdmin ? '<th>Doğum Tarihi & Telefon</th>' : ''}
                 <th>Durum</th>
                 ${isAdmin ? '<th>İşlem</th>' : ''}
               </tr>
@@ -1506,10 +1559,11 @@
               ${users.map((u, idx) => `
                 <tr>
                   <td class="tabular">${idx + 1}</td>
-                  <td><strong>${esc(u.full_name)}</strong></td>
+                  <td><strong>${esc(u.full_name)}</strong> ${renderEmpBadge(u)}</td>
                   <td>${esc(u.title)}</td>
                   <td><span class="role-tag role-${esc(u.role)}">${esc(u.role_label)}</span></td>
                   <td class="tabular">${esc(isAdmin ? (u.tc_no || u.tc_masked) : u.tc_masked)}</td>
+                  ${isAdmin ? `<td class="tabular" style="font-size:12px;"><div>${esc(u.birth_date || '-')}</div><div style="color:var(--muted);">${esc(u.phone || '-')}</div></td>` : ''}
                   <td>${u.active ? '<span class="status-badge status-open">Aktif</span>' : '<span class="status-badge status-closed">Pasif</span>'}</td>
                   ${isAdmin ? `<td><button type="button" class="btn btn-secondary btn-sm btn-edit-worker" data-id="${u.id}">Düzenle</button></td>` : ''}
                 </tr>
@@ -1577,18 +1631,52 @@
 
   function openWorkerModal(existing) {
     const isEdit = Boolean(existing);
+    const curEmp = existing?.employment_type || 'kadrolu';
+    const curColor = existing?.badge_color || (EMPLOYMENT_META[curEmp]?.color || '#059669');
     openModal(`
       <div class="modal-header">
-        <h3 class="modal-title">${isEdit ? 'Personel Düzenle' : 'Yeni Personel Ekle'}</h3>
+        <h3 class="modal-title">${isEdit ? 'Personel Düzenle (TC & Yetki)' : 'Yeni Personel Ekle'}</h3>
         <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
       </div>
       <form id="worker-form">
-        ${!isEdit ? `
+        <div class="form-group">
+          <label class="form-label">TC Kimlik Numarası (11 Hane — Yönetici Düzeltebilir)</label>
+          <input type="text" inputmode="numeric" maxlength="11" id="wf-tc" class="input tabular" value="${esc(existing?.tc_no || '')}" required />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Ad Soyad</label>
+          <input type="text" id="wf-name" class="input" value="${esc(existing?.full_name || '')}" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
           <div class="form-group">
-            <label class="form-label">TC Kimlik Numarası (11 Hane)</label>
-            <input type="text" maxlength="11" id="wf-tc" class="input tabular" required />
+            <label class="form-label">Doğum Tarihi</label>
+            <input type="date" id="wf-birth" class="input" value="${esc(existing?.birth_date || '')}" />
           </div>
-        ` : ''}
+          <div class="form-group">
+            <label class="form-label">Telefon</label>
+            <input type="tel" id="wf-phone" class="input tabular" value="${esc(existing?.phone || '')}" placeholder="05XX XXX XX XX" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Çalışma Yeri / Görevi</label>
+          <input type="text" id="wf-title" class="input" value="${esc(existing?.title || '')}" placeholder="Örn: Konkasör — Kırıcı Operatörü" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label class="form-label">İstihdam Türü / Unvan Etiketi</label>
+            <select id="wf-emp" class="select">
+              <option value="kadrolu" ${curEmp === 'kadrolu' ? 'selected' : ''}>Kadrolu</option>
+              <option value="belediye_sirket" ${curEmp === 'belediye_sirket' ? 'selected' : ''}>Belediye Şirket</option>
+              <option value="iskur" ${curEmp === 'iskur' ? 'selected' : ''}>İŞKUR</option>
+              <option value="gecici" ${curEmp === 'gecici' ? 'selected' : ''}>Geçici / Mevsimlik</option>
+              <option value="taseron" ${curEmp === 'taseron' ? 'selected' : ''}>Yüklenici / Diğer</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Etiket Rengi</label>
+            <input type="color" id="wf-color" class="input" style="height:44px;padding:4px;" value="${esc(curColor)}" />
+          </div>
+        </div>
         <div class="form-group">
           <label class="form-label">Yetki / Rol</label>
           <select id="wf-role" class="select">
@@ -1598,16 +1686,8 @@
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">Ad Soyad</label>
-          <input type="text" id="wf-name" class="input" value="${esc(existing?.full_name || '')}" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Çalışma Yeri / Görevi</label>
-          <input type="text" id="wf-title" class="input" value="${esc(existing?.title || '')}" placeholder="Örn: Konkasör — Kırıcı Operatörü" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">${isEdit ? 'Yeni Şifre (Değiştirmek istemiyorsanız boş bırakın)' : 'Başlangıç Şifresi'}</label>
-          <input type="password" id="wf-pw" class="input" placeholder="${isEdit ? 'Opsiyonel' : 'Örn: 123456'}" ${isEdit ? '' : 'required'} />
+          <label class="form-label">${isEdit ? 'Yeni 4 Haneli Şifre (Değiştirmek istemiyorsanız boş bırakın)' : 'Başlangıç 4 Haneli Şifresi'}</label>
+          <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="wf-pw" class="input tabular" placeholder="${isEdit ? 'Opsiyonel (4 haneli sayı)' : 'Örn: 1234'}" ${isEdit ? '' : 'required'} />
         </div>
         ${isEdit ? `
           <div class="form-group">
@@ -1625,32 +1705,32 @@
 
     document.getElementById('m-close').onclick = closeModal;
     document.getElementById('m-cancel').onclick = closeModal;
+    document.getElementById('wf-emp').addEventListener('change', (e) => {
+      const defColor = EMPLOYMENT_META[e.target.value]?.color;
+      if (defColor) document.getElementById('wf-color').value = defColor;
+    });
+
     document.getElementById('worker-form').onsubmit = async (e) => {
       e.preventDefault();
       try {
+        const payload = {
+          tc_no: document.getElementById('wf-tc').value.trim(),
+          full_name: document.getElementById('wf-name').value.trim(),
+          birth_date: document.getElementById('wf-birth').value,
+          phone: document.getElementById('wf-phone').value.trim(),
+          title: document.getElementById('wf-title').value.trim(),
+          employment_type: document.getElementById('wf-emp').value,
+          badge_color: document.getElementById('wf-color').value,
+          role: document.getElementById('wf-role').value
+        };
         if (isEdit) {
-          await api(`/api/workers/${existing.id}`, {
-            method: 'PUT',
-            body: {
-              full_name: document.getElementById('wf-name').value.trim(),
-              title: document.getElementById('wf-title').value.trim(),
-              role: document.getElementById('wf-role').value,
-              active: document.getElementById('wf-active').checked,
-              new_password: document.getElementById('wf-pw').value.trim()
-            }
-          });
-          showToast('Personel bilgileri ve yetkisi güncellendi.', 'success');
+          payload.active = document.getElementById('wf-active').checked;
+          payload.new_password = document.getElementById('wf-pw').value.trim();
+          await api(`/api/workers/${existing.id}`, { method: 'PUT', body: payload });
+          showToast('Personel bilgileri, TC ve yetkisi güncellendi.', 'success');
         } else {
-          await api('/api/workers', {
-            method: 'POST',
-            body: {
-              tc_no: document.getElementById('wf-tc').value.trim(),
-              role: document.getElementById('wf-role').value,
-              full_name: document.getElementById('wf-name').value.trim(),
-              title: document.getElementById('wf-title').value.trim(),
-              password: document.getElementById('wf-pw').value.trim()
-            }
-          });
+          payload.password = document.getElementById('wf-pw').value.trim();
+          await api('/api/workers', { method: 'POST', body: payload });
           showToast('Yeni personel eklendi.', 'success');
         }
         closeModal();
@@ -1665,17 +1745,17 @@
   function openChangePasswordModal() {
     openModal(`
       <div class="modal-header">
-        <h3 class="modal-title">Şifre Değiştir</h3>
+        <h3 class="modal-title">4 Haneli Şifre Değiştir</h3>
         <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
       </div>
       <form id="pw-form">
         <div class="form-group">
-          <label class="form-label">Mevcut Şifre</label>
-          <input type="password" id="pw-cur" class="input" required />
+          <label class="form-label">Mevcut 4 Haneli Şifre</label>
+          <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="pw-cur" class="input tabular" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Yeni Şifre (En az 4 karakter)</label>
-          <input type="password" id="pw-new" class="input" minlength="4" required />
+          <label class="form-label">Yeni 4 Haneli Şifre (Sadece Rakam)</label>
+          <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="pw-new" class="input tabular" required />
         </div>
         <div class="modal-footer">
           <button type="button" class="btn btn-secondary" id="m-cancel">İptal</button>

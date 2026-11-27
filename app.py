@@ -31,7 +31,7 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "1.0.0"
+APP_VERSION = "1.1.0"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
@@ -167,7 +167,83 @@ def api_demo_accounts():
             }
             for r in rows
         ]
-        return jsonify({"enabled": True, "default_password_hint": "123456", "accounts": accounts})
+        return jsonify({"enabled": True, "default_password_hint": "1234", "accounts": accounts})
+    finally:
+        conn.close()
+
+
+def _normalize_phone(raw: str) -> str:
+    digits = "".join(ch for ch in str(raw or "") if ch.isdigit())
+    return digits
+
+
+def _is_valid_pin(pin: str) -> bool:
+    return len(pin) == 4 and pin.isdigit()
+
+
+@app.route("/api/register", methods=["POST"])
+def api_register():
+    """İlk girişte personelin TC, Ad Soyad, Doğum Tarihi, Telefon ve kendi 4 haneli şifresi ile kaydı."""
+    data = request.get_json(silent=True) or {}
+    tc_no = str(data.get("tc_no", "")).strip()
+    full_name = str(data.get("full_name", "")).strip()
+    birth_date = str(data.get("birth_date", "")).strip()
+    phone = _normalize_phone(data.get("phone", ""))
+    title = str(data.get("title", "")).strip() or "Taş Ocağı — Saha Personeli"
+    password = str(data.get("password", "")).strip()
+
+    if len(tc_no) != 11 or not tc_no.isdigit():
+        return jsonify({"error": "TC Kimlik Numarası 11 haneli rakam olmalıdır."}), 400
+    if len(full_name) < 3:
+        return jsonify({"error": "Ad Soyad en az 3 karakter olmalıdır."}), 400
+    if not validate_work_date(birth_date):
+        return jsonify({"error": "Geçerli bir doğum tarihi giriniz."}), 400
+    if len(phone) < 10 or len(phone) > 12:
+        return jsonify({"error": "Geçerli bir telefon numarası giriniz (en az 10 hane)."}), 400
+    if not _is_valid_pin(password):
+        return jsonify({"error": "Şifre tam 4 haneli rakam olmalıdır (Örn: 4829)."}), 400
+
+    conn = get_conn()
+    try:
+        exists = conn.execute("SELECT id FROM users WHERE tc_no = ?", (tc_no,)).fetchone()
+        if exists:
+            return jsonify({"error": "Bu TC Kimlik Numarası zaten kayıtlı. Giriş Yap sekmesini kullanınız."}), 409
+
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        cur = conn.execute(
+            """
+            INSERT INTO users (tc_no, full_name, role, title, birth_date, phone, password_hash, active, created_at)
+            VALUES (?, ?, 'worker', ?, ?, ?, ?, 1, ?)
+            """,
+            (tc_no, full_name, title[:80], birth_date, phone, hash_password(password), now_str),
+        )
+        new_id = cur.lastrowid
+        log_audit(
+            conn,
+            actor_id=new_id,
+            actor_name=full_name,
+            actor_role="worker",
+            action="PERSONEL_KAYIT",
+            target_user_id=new_id,
+            target_user_name=full_name,
+            after_value=f"TC: {mask_tc(tc_no)} • Tel: {phone} • Doğum: {birth_date}",
+            detail="Personel ilk girişte kendi 4 haneli şifresi ile kayıt oldu.",
+        )
+        conn.commit()
+        session["user_id"] = new_id
+        return jsonify(
+            {
+                "ok": True,
+                "user": {
+                    "id": new_id,
+                    "tc_masked": mask_tc(tc_no),
+                    "full_name": full_name,
+                    "role": "worker",
+                    "role_label": ROLE_LABELS["worker"],
+                    "title": title[:80],
+                },
+            }
+        ), 201
     finally:
         conn.close()
 
@@ -180,8 +256,8 @@ def api_login():
 
     if len(tc_no) != 11 or not tc_no.isdigit():
         return jsonify({"error": "TC Kimlik Numarası 11 haneli rakam olmalıdır."}), 400
-    if not password:
-        return jsonify({"error": "Şifre boş bırakılamaz."}), 400
+    if not _is_valid_pin(password):
+        return jsonify({"error": "Şifre 4 haneli sayı olmalıdır."}), 400
 
     conn = get_conn()
     try:
@@ -191,7 +267,7 @@ def api_login():
             (tc_no,),
         ).fetchone()
         if not user or not user["active"] or not verify_password(password, user["password_hash"]):
-            return jsonify({"error": "TC Kimlik Numarası veya şifre hatalı."}), 401
+            return jsonify({"error": "TC Kimlik Numarası veya 4 haneli şifre hatalı."}), 401
 
         session["user_id"] = user["id"]
         return jsonify(
@@ -266,17 +342,17 @@ def api_me():
 @login_required
 def api_change_password(user):
     data = request.get_json(silent=True) or {}
-    current_pw = str(data.get("current_password", ""))
-    new_pw = str(data.get("new_password", ""))
+    current_pw = str(data.get("current_password", "")).strip()
+    new_pw = str(data.get("new_password", "")).strip()
 
-    if len(new_pw) < 4:
-        return jsonify({"error": "Yeni şifre en az 4 karakter olmalıdır."}), 400
+    if not _is_valid_pin(new_pw):
+        return jsonify({"error": "Yeni şifre tam 4 haneli sayı olmalıdır."}), 400
 
     conn = get_conn()
     try:
         row = conn.execute("SELECT password_hash FROM users WHERE id = ?", (user["id"],)).fetchone()
         if not verify_password(current_pw, row["password_hash"]):
-            return jsonify({"error": "Mevcut şifreniz yanlış."}), 400
+            return jsonify({"error": "Mevcut 4 haneli şifreniz yanlış."}), 400
 
         conn.execute(
             "UPDATE users SET password_hash = ? WHERE id = ?",
@@ -290,7 +366,7 @@ def api_change_password(user):
             action="SIFRE_DEGISTIR",
             target_user_id=user["id"],
             target_user_name=user["full_name"],
-            detail="Kullanıcı kendi şifresini güncelledi.",
+            detail="Kullanıcı kendi 4 haneli şifresini güncelledi.",
         )
         conn.commit()
         return jsonify({"ok": True})
@@ -412,7 +488,7 @@ def api_get_shifts(user):
             dict(r)
             for r in conn.execute(
                 """
-                SELECT id, full_name, title, role, active
+                SELECT id, full_name, title, role, employment_type, badge_color, active
                 FROM users
                 WHERE active = 1
                 ORDER BY id ASC
@@ -1498,7 +1574,8 @@ def api_list_workers(user):
     try:
         rows = conn.execute(
             """
-            SELECT id, tc_no, full_name, role, title, active, created_at
+            SELECT id, tc_no, full_name, role, title, birth_date, phone,
+                   employment_type, badge_color, active, created_at
             FROM users
             ORDER BY CASE role WHEN 'admin' THEN 1 WHEN 'foreman' THEN 2 ELSE 3 END, id ASC
             """
@@ -1512,11 +1589,15 @@ def api_list_workers(user):
                 "role": r["role"],
                 "role_label": ROLE_LABELS[r["role"]],
                 "title": r["title"],
+                "employment_type": r["employment_type"] or "kadrolu",
+                "badge_color": r["badge_color"] or "",
                 "active": bool(r["active"]),
                 "created_at": r["created_at"],
             }
             if user["role"] == "admin":
                 item["tc_no"] = r["tc_no"]
+                item["birth_date"] = r["birth_date"] or ""
+                item["phone"] = r["phone"] or ""
             result.append(item)
         return jsonify({"users": result})
     finally:
@@ -1530,17 +1611,25 @@ def api_create_worker(user):
     tc_no = str(data.get("tc_no", "")).strip()
     full_name = str(data.get("full_name", "")).strip()
     title = str(data.get("title", "Saha Personeli")).strip()
+    birth_date = str(data.get("birth_date", "")).strip()
+    phone = _normalize_phone(data.get("phone", ""))
+    employment_type = str(data.get("employment_type", "kadrolu")).strip() or "kadrolu"
+    badge_color = str(data.get("badge_color", "")).strip()[:16]
     role = str(data.get("role", "worker")).strip()
-    password = str(data.get("password", "123456")).strip()
+    password = str(data.get("password", "1234")).strip()
 
     if len(tc_no) != 11 or not tc_no.isdigit():
         return jsonify({"error": "TC Kimlik No 11 haneli rakam olmalıdır."}), 400
     if len(full_name) < 3:
         return jsonify({"error": "Ad Soyad en az 3 karakter olmalıdır."}), 400
+    if birth_date and not validate_work_date(birth_date):
+        return jsonify({"error": "Geçerli bir doğum tarihi giriniz."}), 400
+    if phone and (len(phone) < 10 or len(phone) > 12):
+        return jsonify({"error": "Telefon numarası en az 10 hane olmalıdır."}), 400
     if role not in ("worker", "foreman", "admin"):
         return jsonify({"error": "Geçersiz rol."}), 400
-    if len(password) < 4:
-        return jsonify({"error": "Şifre en az 4 karakter olmalıdır."}), 400
+    if not _is_valid_pin(password):
+        return jsonify({"error": "Şifre tam 4 haneli sayı olmalıdır."}), 400
 
     conn = get_conn()
     try:
@@ -1551,10 +1640,13 @@ def api_create_worker(user):
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cur = conn.execute(
             """
-            INSERT INTO users (tc_no, full_name, role, title, password_hash, active, created_at)
-            VALUES (?, ?, ?, ?, ?, 1, ?)
+            INSERT INTO users (
+                tc_no, full_name, role, title, birth_date, phone,
+                employment_type, badge_color, password_hash, active, created_at
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, 1, ?)
             """,
-            (tc_no, full_name, role, title, hash_password(password), now_str),
+            (tc_no, full_name, role, title, birth_date, phone, employment_type, badge_color, hash_password(password), now_str),
         )
         log_audit(
             conn,
@@ -1564,7 +1656,7 @@ def api_create_worker(user):
             action="PERSONEL_EKLE",
             target_user_id=cur.lastrowid,
             target_user_name=full_name,
-            after_value=f"{ROLE_LABELS[role]} — {title}",
+            after_value=f"{ROLE_LABELS[role]} — {title} ({employment_type})",
             detail="Yeni personel kaydı oluşturuldu.",
         )
         conn.commit()
@@ -1583,32 +1675,58 @@ def api_update_worker(user, target_id: int):
         if not target:
             return jsonify({"error": "Kullanıcı bulunamadı."}), 404
 
+        tc_no = str(data.get("tc_no", target["tc_no"])).strip()
         full_name = str(data.get("full_name", target["full_name"])).strip()
         title = str(data.get("title", target["title"])).strip()
+        birth_date = str(data.get("birth_date", target["birth_date"] or "")).strip()
+        phone = _normalize_phone(data.get("phone", target["phone"] or ""))
+        employment_type = str(data.get("employment_type", target["employment_type"] or "kadrolu")).strip() or "kadrolu"
+        badge_color = str(data.get("badge_color", target["badge_color"] or "")).strip()[:16]
         role = str(data.get("role", target["role"])).strip()
         active = 1 if data.get("active", bool(target["active"])) else 0
         new_password = str(data.get("new_password", "")).strip()
 
+        if len(tc_no) != 11 or not tc_no.isdigit():
+            return jsonify({"error": "TC Kimlik No 11 haneli rakam olmalıdır."}), 400
+        if tc_no != target["tc_no"]:
+            dup = conn.execute("SELECT id FROM users WHERE tc_no = ? AND id != ?", (tc_no, target_id)).fetchone()
+            if dup:
+                return jsonify({"error": "Bu TC Kimlik Numarası başka bir personelde kayıtlı."}), 409
+        if birth_date and not validate_work_date(birth_date):
+            return jsonify({"error": "Geçerli bir doğum tarihi giriniz."}), 400
+        if phone and (len(phone) < 10 or len(phone) > 12):
+            return jsonify({"error": "Telefon numarası en az 10 hane olmalıdır."}), 400
         if role not in ("worker", "foreman", "admin"):
             return jsonify({"error": "Geçersiz rol."}), 400
         if target_id == user["id"] and role != "admin":
             return jsonify({"error": "Yönetici kendi yönetici yetkisini kaldıramaz."}), 400
 
         if new_password:
-            if len(new_password) < 4:
-                return jsonify({"error": "Şifre en az 4 karakter olmalıdır."}), 400
+            if not _is_valid_pin(new_password):
+                return jsonify({"error": "Yeni şifre tam 4 haneli sayı olmalıdır."}), 400
             conn.execute(
-                "UPDATE users SET full_name = ?, title = ?, role = ?, active = ?, password_hash = ? WHERE id = ?",
-                (full_name, title, role, active, hash_password(new_password), target_id),
+                """
+                UPDATE users
+                SET tc_no = ?, full_name = ?, title = ?, birth_date = ?, phone = ?,
+                    employment_type = ?, badge_color = ?, role = ?, active = ?, password_hash = ?
+                WHERE id = ?
+                """,
+                (tc_no, full_name, title, birth_date, phone, employment_type, badge_color, role, active, hash_password(new_password), target_id),
             )
-            detail = "Personel bilgileri, yetkisi ve şifresi güncellendi."
+            detail = "Personel bilgileri, yetkisi ve 4 haneli şifresi güncellendi."
         else:
             conn.execute(
-                "UPDATE users SET full_name = ?, title = ?, role = ?, active = ? WHERE id = ?",
-                (full_name, title, role, active, target_id),
+                """
+                UPDATE users
+                SET tc_no = ?, full_name = ?, title = ?, birth_date = ?, phone = ?,
+                    employment_type = ?, badge_color = ?, role = ?, active = ?
+                WHERE id = ?
+                """,
+                (tc_no, full_name, title, birth_date, phone, employment_type, badge_color, role, active, target_id),
             )
             detail = "Personel bilgileri ve yetkisi güncellendi."
 
+        tc_note = f" (TC değişti: {mask_tc(target['tc_no'])} → {mask_tc(tc_no)})" if tc_no != target["tc_no"] else ""
         log_audit(
             conn,
             actor_id=user["id"],
@@ -1617,8 +1735,8 @@ def api_update_worker(user, target_id: int):
             action="PERSONEL_GUNCELLE",
             target_user_id=target_id,
             target_user_name=full_name,
-            before_value=f"{target['full_name']} [{ROLE_LABELS[target['role']]}] ({target['title']}, {'Aktif' if target['active'] else 'Pasif'})",
-            after_value=f"{full_name} [{ROLE_LABELS[role]}] ({title}, {'Aktif' if active else 'Pasif'})",
+            before_value=f"{target['full_name']} [{ROLE_LABELS[target['role']]}] ({target['employment_type'] or 'kadrolu'})",
+            after_value=f"{full_name} [{ROLE_LABELS[role]}] ({employment_type}){tc_note}",
             detail=detail,
         )
         conn.commit()

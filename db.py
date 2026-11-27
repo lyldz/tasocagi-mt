@@ -90,6 +90,10 @@ def init_db(db_path: str | None = None) -> None:
                 full_name TEXT NOT NULL,
                 role TEXT NOT NULL CHECK(role IN ('admin', 'foreman', 'worker')),
                 title TEXT NOT NULL,
+                birth_date TEXT NOT NULL DEFAULT '',
+                phone TEXT NOT NULL DEFAULT '',
+                employment_type TEXT NOT NULL DEFAULT 'kadrolu',
+                badge_color TEXT NOT NULL DEFAULT '',
                 password_hash TEXT NOT NULL,
                 active INTEGER NOT NULL DEFAULT 1,
                 created_at TEXT NOT NULL
@@ -165,6 +169,17 @@ def init_db(db_path: str | None = None) -> None:
             );
             """
         )
+        existing_cols = {
+            r[1] for r in conn.execute("PRAGMA table_info(users)").fetchall()
+        }
+        if "birth_date" not in existing_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN birth_date TEXT NOT NULL DEFAULT ''")
+        if "phone" not in existing_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN phone TEXT NOT NULL DEFAULT ''")
+        if "employment_type" not in existing_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN employment_type TEXT NOT NULL DEFAULT 'kadrolu'")
+        if "badge_color" not in existing_cols:
+            conn.execute("ALTER TABLE users ADD COLUMN badge_color TEXT NOT NULL DEFAULT ''")
         conn.commit()
     finally:
         conn.close()
@@ -302,26 +317,26 @@ def seed_demo_data(db_path: str | None = None, ref_date: date | None = None) -> 
         today = ref_date or date.today()
         rng = random.Random(42)
 
-        # 1. Yönetici (hem çalışan hem yönetici) & Çavuş (hem çalışan hem çavuş)
-        admin_hash = hash_password("123456")
-        foreman_hash = hash_password("123456")
-        worker_hash = hash_password("123456")
+        # 1. Yönetici (hem çalışan hem yönetici) & Çavuş (hem çalışan hem çavuş) — varsayılan 4 haneli şifre: 1234
+        admin_hash = hash_password("1234")
+        foreman_hash = hash_password("1234")
+        worker_hash = hash_password("1234")
 
         cur = conn.execute(
             """
-            INSERT INTO users (tc_no, full_name, role, title, password_hash, active, created_at)
-            VALUES (?, ?, 'admin', ?, ?, 1, ?)
+            INSERT INTO users (tc_no, full_name, role, title, birth_date, phone, password_hash, active, created_at)
+            VALUES (?, ?, 'admin', ?, ?, ?, ?, 1, ?)
             """,
-            ("10000000001", "Lütfi Yıldız", "Taş Ocağı — Yönetici & Saha", admin_hash, now_str),
+            ("10000000001", "Lütfi Yıldız", "Taş Ocağı — Yönetici & Saha", "1985-05-15", "05321000001", admin_hash, now_str),
         )
         admin_id = cur.lastrowid
 
         cur = conn.execute(
             """
-            INSERT INTO users (tc_no, full_name, role, title, password_hash, active, created_at)
-            VALUES (?, ?, 'foreman', ?, ?, 1, ?)
+            INSERT INTO users (tc_no, full_name, role, title, birth_date, phone, password_hash, active, created_at)
+            VALUES (?, ?, 'foreman', ?, ?, ?, ?, 1, ?)
             """,
-            ("10000000002", "Kemal Özkan", "Taş Ocağı — Çavuş & Saha", foreman_hash, now_str),
+            ("10000000002", "Kemal Özkan", "Taş Ocağı — Çavuş & Saha", "1982-08-20", "05321000002", foreman_hash, now_str),
         )
         foreman_id = cur.lastrowid
 
@@ -329,13 +344,29 @@ def seed_demo_data(db_path: str | None = None, ref_date: date | None = None) -> 
             (admin_id, "Lütfi Yıldız"),
             (foreman_id, "Kemal Özkan"),
         ]
-        for tc_no, full_name, title in SAMPLE_WORKERS:
+        for idx, (tc_no, full_name, title) in enumerate(SAMPLE_WORKERS, start=1):
+            b_year = 1978 + (idx % 18)
+            b_month = ((idx * 3) % 12) + 1
+            b_day = ((idx * 5) % 26) + 1
+            birth_date = f"{b_year:04d}-{b_month:02d}-{b_day:02d}"
+            phone = f"0533{1000000 + idx * 111}"
+            if idx in (9, 15):
+                emp_type, b_color = "iskur", "#D97706"
+            elif idx in (11, 18):
+                emp_type, b_color = "gecici", "#7C3AED"
+            elif idx in (5, 8, 12):
+                emp_type, b_color = "belediye_sirket", "#0284C7"
+            else:
+                emp_type, b_color = "kadrolu", "#059669"
             cur = conn.execute(
                 """
-                INSERT INTO users (tc_no, full_name, role, title, password_hash, active, created_at)
-                VALUES (?, ?, 'worker', ?, ?, 1, ?)
+                INSERT INTO users (
+                    tc_no, full_name, role, title, birth_date, phone,
+                    employment_type, badge_color, password_hash, active, created_at
+                )
+                VALUES (?, ?, 'worker', ?, ?, ?, ?, ?, ?, 1, ?)
                 """,
-                (tc_no, full_name, title, worker_hash, now_str),
+                (tc_no, full_name, title, birth_date, phone, emp_type, b_color, worker_hash, now_str),
             )
             worker_ids.append((cur.lastrowid, full_name))
 
@@ -504,7 +535,7 @@ def seed_demo_data(db_path: str | None = None, ref_date: date | None = None) -> 
 
 def build_month_summary(conn: sqlite3.Connection, month_key: str) -> list[dict]:
     workers = conn.execute(
-        "SELECT id, full_name, title, role FROM users WHERE active = 1 ORDER BY id ASC"
+        "SELECT id, full_name, title, role, employment_type, badge_color FROM users WHERE active = 1 ORDER BY id ASC"
     ).fetchall()
     rows = conn.execute(
         "SELECT user_id, status, overtime_hours FROM shifts WHERE month_key = ?",
@@ -528,6 +559,8 @@ def build_month_summary(conn: sqlite3.Connection, month_key: str) -> list[dict]:
                 "user_id": w["id"],
                 "full_name": w["full_name"],
                 "title": w["title"],
+                "employment_type": w["employment_type"],
+                "badge_color": w["badge_color"],
                 "days_worked": days_worked,
                 "overtime_hours": overtime_total,
                 "shortage_hours": shortage_total,

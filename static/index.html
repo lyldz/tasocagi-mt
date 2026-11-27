@@ -25,6 +25,11 @@
         </div>
       </div>
 
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:18px;background:var(--surface-soft);padding:4px;border-radius:10px;border:1px solid var(--border);">
+        <button id="auth-tab-login" type="button" class="btn btn-primary btn-sm">Giriş Yap</button>
+        <button id="auth-tab-register" type="button" class="btn btn-ghost btn-sm">İlk Giriş / Kayıt</button>
+      </div>
+
       <div id="login-error" class="alert-error hidden"></div>
 
       <form id="login-form" autocomplete="on">
@@ -41,17 +46,58 @@
           />
         </div>
         <div class="form-group">
-          <label for="login-password" class="form-label">Şifre</label>
+          <label for="login-password" class="form-label">4 Haneli Şifre (PIN)</label>
           <input
             id="login-password"
             type="password"
-            class="input"
-            placeholder="Şifrenizi giriniz"
+            inputmode="numeric"
+            maxlength="4"
+            pattern="\d{4}"
+            class="input tabular"
+            placeholder="4 haneli sayı (Örn: 1234)"
             required
           />
         </div>
         <button id="login-submit" type="submit" class="btn btn-primary btn-block">
           Giriş Yap
+        </button>
+      </form>
+
+      <form id="register-form" class="hidden" autocomplete="off">
+        <div class="form-group">
+          <label for="reg-tc" class="form-label">TC Kimlik Numarası (Zorunlu • 11 Hane)</label>
+          <input id="reg-tc" type="text" inputmode="numeric" maxlength="11" class="input tabular" placeholder="11 haneli TC Kimlik No" required />
+        </div>
+        <div class="form-group">
+          <label for="reg-name" class="form-label">Ad Soyad (Zorunlu)</label>
+          <input id="reg-name" type="text" class="input" placeholder="Adınız Soyadınız" required />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="reg-birth" class="form-label">Doğum Tarihi (Zorunlu)</label>
+            <input id="reg-birth" type="date" class="input" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-phone" class="form-label">Telefon (Zorunlu)</label>
+            <input id="reg-phone" type="tel" inputmode="tel" class="input tabular" placeholder="05XX XXX XX XX" required />
+          </div>
+        </div>
+        <div class="form-group">
+          <label for="reg-title" class="form-label">Çalışma Yeri / Görevi</label>
+          <input id="reg-title" type="text" class="input" placeholder="Örn: Konkasör — Kırıcı Operatörü" />
+        </div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+          <div class="form-group">
+            <label for="reg-pin" class="form-label">4 Haneli Şifre Belirle</label>
+            <input id="reg-pin" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" class="input tabular" placeholder="4 haneli sayı" required />
+          </div>
+          <div class="form-group">
+            <label for="reg-pin2" class="form-label">4 Haneli Şifre (Tekrar)</label>
+            <input id="reg-pin2" type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" class="input tabular" placeholder="Tekrar giriniz" required />
+          </div>
+        </div>
+        <button id="reg-submit" type="submit" class="btn btn-emerald btn-block">
+          Kaydı Tamamla ve Giriş Yap
         </button>
       </form>
 

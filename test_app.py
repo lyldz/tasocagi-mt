@@ -20,7 +20,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def tearDown(self):
         self.tmp_dir.cleanup()
 
-    def login(self, tc_no: str, password: str = "123456"):
+    def login(self, tc_no: str, password: str = "1234"):
         return self.client.post("/api/login", json={"tc_no": tc_no, "password": password})
 
     def test_roster_is_20_with_lutfi_admin_and_foreman(self):
@@ -34,6 +34,58 @@ class VardiyaTakipTest(unittest.TestCase):
         self.assertEqual(roles.count("admin"), 1)
         self.assertEqual(roles.count("foreman"), 1)
         self.assertEqual(roles.count("worker"), 18)
+        # Yönetici sees full details (TC, birth_date, phone, employment_type)
+        self.assertTrue(all("tc_no" in u and "birth_date" in u and "phone" in u for u in w_res["users"]))
+
+    def test_self_register_and_admin_tc_correction_and_iskur_badge(self):
+        # Reject non-4-digit PIN
+        bad = self.client.post(
+            "/api/register",
+            json={
+                "tc_no": "30000000111",
+                "full_name": "Yeni Personel",
+                "birth_date": "1992-04-10",
+                "phone": "05351234567",
+                "password": "123456",
+            },
+        )
+        self.assertEqual(bad.status_code, 400)
+
+        # Valid self-registration with 4-digit PIN
+        ok = self.client.post(
+            "/api/register",
+            json={
+                "tc_no": "30000000111",
+                "full_name": "Veli Demirtaş",
+                "birth_date": "1992-04-10",
+                "phone": "05351234567",
+                "title": "Stok Sahası — İŞKUR",
+                "password": "4829",
+            },
+        )
+        self.assertEqual(ok.status_code, 201)
+        new_id = ok.get_json()["user"]["id"]
+
+        # Admin corrects wrong TC and assigns İŞKUR badge + custom color
+        self.login("10000000001")
+        upd = self.client.put(
+            f"/api/workers/{new_id}",
+            json={
+                "tc_no": "30000000222",
+                "full_name": "Veli Demirtaş",
+                "birth_date": "1992-04-10",
+                "phone": "05351234567",
+                "title": "Stok Sahası — İŞKUR",
+                "employment_type": "iskur",
+                "badge_color": "#D97706",
+                "role": "worker",
+                "active": True,
+            },
+        )
+        self.assertEqual(upd.status_code, 200)
+
+        # Worker can now log in with corrected TC + 4-digit PIN
+        self.assertEqual(self.login("30000000222", "4829").status_code, 200)
 
     def test_worker_privacy_and_restrictions(self):
         r = self.login("20000000101")  # Ahmet Yılmaz
@@ -145,7 +197,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "1.0.0")
+        self.assertEqual(r.get_json()["version"], "1.1.0")
 
 
 if __name__ == "__main__":
