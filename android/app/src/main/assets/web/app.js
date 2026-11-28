@@ -230,8 +230,8 @@
     const bd = document.getElementById('sheet-backdrop');
     const box = document.getElementById('sheet-box');
     box.innerHTML = html;
-    box.scrollTop = 0;
     bd.classList.remove('hidden');
+    bd.scrollTop = 0;
     document.body.classList.add('sheet-open');
     if (window.AndroidBridge && typeof window.AndroidBridge.setModalOpen === 'function') {
       window.AndroidBridge.setModalOpen(true);

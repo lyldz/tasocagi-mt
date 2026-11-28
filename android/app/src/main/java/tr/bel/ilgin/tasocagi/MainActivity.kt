@@ -128,6 +128,9 @@ class MainActivity : AppCompatActivity() {
     super.onCreate(savedInstanceState)
 
     WindowCompat.setDecorFitsSystemWindows(window, true)
+    @Suppress("DEPRECATION")
+    window.statusBarColor = Color.parseColor("#F8FAFC")
+    WindowCompat.getInsetsController(window, window.decorView).isAppearanceLightStatusBars = true
 
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL

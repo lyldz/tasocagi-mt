@@ -1187,25 +1187,24 @@ button, input, select, textarea {
   left: 0;
   right: 0;
   bottom: 0;
-  z-index: 80;
-  background: rgba(15, 23, 42, 0.54);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 12px;
+  z-index: 90;
+  background: rgba(15, 23, 42, 0.56);
+  display: block;
+  overflow-y: auto;
+  overflow-x: hidden;
+  -webkit-overflow-scrolling: touch;
+  padding: 28px 14px 36px;
 }
 
 .sheet-box {
   width: 100%;
   max-width: 480px;
-  max-height: calc(100vh - 24px);
-  max-height: calc(100dvh - 24px);
-  overflow-y: auto;
-  overflow-x: hidden;
-  -webkit-overflow-scrolling: touch;
+  margin: 0 auto;
+  height: auto;
+  max-height: none;
   background: var(--surface);
   border-radius: 18px;
-  padding: 16px 16px 18px;
+  padding: 18px 16px 20px;
   box-shadow: var(--shadow-md);
   animation: sheetUp 0.16s ease-out;
 }
