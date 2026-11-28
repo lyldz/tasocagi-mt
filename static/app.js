@@ -37,15 +37,31 @@
     ESKI_KAYIT_TEMIZLE: '3 Ay Temizliği',
     UCRET_GUNCELLE: 'Ücret / Çarpan',
     PERSONEL_EKLE: 'Personel Ekle',
+    PERSONEL_KAYIT: 'İlk Kayıt',
     PERSONEL_GUNCELLE: 'Personel Güncelle',
     SIFRE_DEGISTIR: 'Şifre Değiştir',
     SISTEM_KURULUM: 'Sistem Kurulum'
   };
 
+  const EMPLOYMENT_META = {
+    kadrolu: { label: 'Kadrolu', color: '#059669' },
+    belediye_sirket: { label: 'Belediye Şirket', color: '#0284C7' },
+    iskur: { label: 'İŞKUR', color: '#D97706' },
+    gecici: { label: 'Geçici / Mevsimlik', color: '#7C3AED' },
+    taseron: { label: 'Yüklenici / Diğer', color: '#475569' }
+  };
+
+  function renderEmpBadge(u) {
+    const key = u?.employment_type || 'kadrolu';
+    const meta = EMPLOYMENT_META[key] || { label: key, color: '#475569' };
+    const color = u?.badge_color || meta.color;
+    return `<span style="display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:${esc(color)}1A;color:${esc(color)};border:1px solid ${esc(color)}44;margin-left:5px;">${esc(meta.label)}</span>`;
+  }
+
   const state = {
     user: null,
-    appVersion: '1.0.0',
-    githubRepo: 'lyldz/tasocagi-takip',
+    appVersion: '1.3.0',
+    githubRepo: 'lyldz/tasocagi-mt',
     today: '',
     activeMonth: '',
     selectedMonth: '',
@@ -324,7 +340,7 @@
     roleEl.className = `role-tag role-${state.user.role}`;
     document.getElementById('top-version').textContent = state.appVersion;
     const switchBtn = document.getElementById('btn-quick-switch');
-    switchBtn.textContent = state.user.role === 'worker' ? '→ Yönetici Paneli' : '→ Personel Ekranı';
+    switchBtn.textContent = state.user.role === 'worker' ? '→ Yönetici' : '→ Personel';
 
     document.getElementById('login-view').classList.add('hidden');
     document.getElementById('app-view').classList.remove('hidden');
@@ -547,23 +563,11 @@
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      ${buildMonthToolbarHtml(
-        !closed
-          ? `<button type="button" class="btn btn-amber" id="btn-report-overtime">+ Mesai Bildir</button>`
-          : ''
-      )}
+      ${buildMonthToolbarHtml('')}
 
       <section class="worker-hero">
-        <div class="worker-hero-top">
-          <div>
-            <div class="worker-hero-eyebrow">${esc(fmtMonthTr(state.selectedMonth))} • ${esc(state.user.title)}</div>
-            <h1 class="worker-hero-headline">${heroHeadline}</h1>
-          </div>
-          <div style="text-align:right;font-size:13px;color:var(--ink-secondary);">
-            <div>Çalışılan Gün: <strong class="tabular">${s.days_worked}</strong></div>
-            ${s.holiday_overtime_hours > 0 ? `<div>Bayram/Tatil: <strong class="tabular">+${fmtHours(s.holiday_overtime_hours)} sa (${rate.holiday_multiplier}x)</strong></div>` : ''}
-          </div>
-        </div>
+        <div class="worker-hero-eyebrow">${esc(fmtMonthTr(state.selectedMonth))} • Çalışılan Gün: ${s.days_worked}</div>
+        <h1 class="worker-hero-headline">${heroHeadline}</h1>
 
         <div class="worker-hero-pay">
           <div>
@@ -571,11 +575,12 @@
             <div class="pay-amount tabular">${fmtTL(s.estimated_gross_tl)}</div>
             <div class="pay-formula">${esc(formulaText)}</div>
           </div>
-          <div style="font-size:12px;color:var(--muted);text-align:right;">
-            <div><strong>${esc(rate.period)}</strong></div>
-            <div>Onaylı mesailer anında yansır</div>
-          </div>
         </div>
+
+        ${!closed
+          ? `<button type="button" class="btn btn-amber btn-block" id="btn-report-overtime" style="margin-top:16px;padding:13px 16px;font-size:15px;">+ Mesai Bildir (Onaya Gönder)</button>`
+          : ''
+        }
       </section>
 
       <div class="cal-layout">

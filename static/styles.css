@@ -1003,9 +1003,82 @@ body {
   text-align: center;
   font-size: 12px;
   color: var(--muted);
-  margin-top: 28px;
-  padding-top: 16px;
+  margin-top: 22px;
+  padding-top: 14px;
   border-top: 1px solid var(--border);
+}
+
+/* --- Mobile Polish (Single-Row Clean Header & Airy Cards) --- */
+@media (max-width: 720px) {
+  .topbar-brand,
+  #btn-updater,
+  #btn-change-pw {
+    display: none !important;
+  }
+
+  .topbar-inner {
+    padding: 8px 12px;
+    gap: 8px;
+    flex-wrap: nowrap;
+  }
+
+  .topbar-right {
+    width: 100%;
+    justify-content: space-between;
+    flex-wrap: nowrap;
+    gap: 6px;
+  }
+
+  .user-pill {
+    padding: 4px 9px;
+    font-size: 12.5px;
+    min-width: 0;
+    overflow: hidden;
+  }
+
+  .user-pill strong {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    max-width: 118px;
+  }
+
+  .nav-inner {
+    padding: 0 10px;
+  }
+
+  .nav-tab {
+    padding: 10px 11px;
+    font-size: 13px;
+  }
+
+  .container {
+    padding: 12px 12px 44px;
+  }
+
+  .worker-hero {
+    padding: 20px 18px;
+    margin-bottom: 14px;
+  }
+
+  .worker-hero-headline {
+    font-size: 24px;
+  }
+
+  .month-toolbar {
+    margin-bottom: 12px;
+    gap: 8px;
+  }
+
+  .month-label {
+    min-width: 116px;
+    font-size: 14px;
+  }
+
+  .cal-cell {
+    min-height: 60px;
+    padding: 5px 4px;
+  }
 }
 
 @media print {
