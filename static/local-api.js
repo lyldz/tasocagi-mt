@@ -10,7 +10,7 @@
 
   const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
   const SESSION_KEY = 'tasocagi_mt_local_session_v121';
-  const APP_VERSION = '2.4.1';
+  const APP_VERSION = '2.5.0';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
@@ -391,7 +391,9 @@
         return jsonResp({ ok: true });
       }
       const st = body.status;
-      let hrs = Number(body.overtime_hours || 0);
+      let hrs = Number(String(body.overtime_hours ?? 0).trim().replace(',', '.'));
+      if (!Number.isFinite(hrs)) return jsonResp({ error: 'Mesai saati sayısal olmalıdır.' }, 400);
+      if (Math.abs(hrs) > 24) return jsonResp({ error: 'Mesai saati 24 saatten fazla olamaz.' }, 400);
       if (st === 'normal' || st === 'leave' || st === 'excused' || st === 'sick_leave' || st === 'absent') hrs = 0;
       else if (st === 'shortage') hrs = -Math.abs(hrs || 1);
       else hrs = Math.abs(hrs || 1);
@@ -446,14 +448,14 @@
       const wd = String(body.work_date || '').trim();
       const reason = String(body.reason || '').trim();
       const reqStatus = String(body.requested_status || 'overtime').trim();
-      const reqHours = body.requested_hours != null && body.requested_hours !== '' ? Number(body.requested_hours) : null;
+      const reqHours = body.requested_hours != null && body.requested_hours !== '' ? Number(String(body.requested_hours).trim().replace(',', '.')) : null;
       if (!/^\d{4}-\d{2}-\d{2}$/.test(wd)) {
         return jsonResp({ error: 'Geçerli bir gün (tarih) seçmek zorunludur.' }, 400);
       }
       if (reason.length < 5) {
         return jsonResp({ error: 'Açıklama girmek zorunludur (en az 5 karakter).' }, 400);
       }
-      if (reqStatus !== 'normal' && (reqHours == null || Number.isNaN(reqHours) || reqHours <= 0 || reqHours > 24)) {
+      if (reqStatus !== 'normal' && (reqHours == null || !Number.isFinite(reqHours) || reqHours <= 0 || reqHours > 24)) {
         return jsonResp({ error: 'Mesai saati girmek zorunludur (0,5 ile 24 saat arası).' }, 400);
       }
       const mk = monthKeyFromIso(wd);

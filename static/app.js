@@ -316,7 +316,13 @@
   async function loadDemoAccounts() {
     try {
       const res = await api('/api/demo-accounts');
-      if (!res.enabled || !res.accounts.length) return;
+      if (!res.enabled) {
+        // Canlı mod: kayıt kapalı, personeli Yönetici ekler
+        const regTab = document.getElementById('auth-tab-register');
+        if (regTab) regTab.classList.add('hidden');
+        return;
+      }
+      if (!res.accounts.length) return;
       const box = document.getElementById('demo-box');
       const list = document.getElementById('demo-list');
       box.classList.remove('hidden');

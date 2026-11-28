@@ -305,6 +305,26 @@ SAMPLE_WORKERS = [
 ]
 
 
+def seed_admin_only(tc_no: str, pin: str, full_name: str = "Lütfi Yıldız", db_path: str | None = None) -> bool:
+    """Canlı kurulum: yalnızca gerçek Yönetici oluşturulur (demo personel/vardiya yok). Diğer kişileri Yönetici ekler."""
+    conn = get_conn(db_path)
+    try:
+        if conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0:
+            return False
+        now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+        conn.execute(
+            """
+            INSERT INTO users (tc_no, full_name, role, title, password_hash, active, created_at)
+            VALUES (?, ?, 'admin', ?, ?, 1, ?)
+            """,
+            (tc_no, full_name, "Taş Ocağı — Yönetici & Saha", hash_password(pin), now_str),
+        )
+        conn.commit()
+        return True
+    finally:
+        conn.close()
+
+
 def seed_demo_data(db_path: str | None = None, ref_date: date | None = None) -> None:
     """İlk kurulumda 1 Yönetici (Lütfi Yıldız) + 1 Çavuş + 18 Personel = 20 kişilik taş ocağı kadrosu oluşturur."""
     conn = get_conn(db_path)

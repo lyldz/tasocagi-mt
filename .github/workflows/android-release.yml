@@ -67,7 +67,7 @@ jobs:
       - name: Prepare APK artifact
         run: |
           TAG="${GITHUB_REF_NAME}"
-          if [[ "$TAG" != v* ]]; then TAG="v1.0.0"; fi
+          if [[ "$TAG" != v* ]]; then TAG="v2.5.0-${GITHUB_SHA::7}"; fi
           cp android/app/build/outputs/apk/release/app-release.apk "tasocagi-mt-${TAG}.apk"
 
       - name: Upload APK artifact
@@ -83,7 +83,8 @@ jobs:
           name: "Taş Ocağı Vardiya Takip ${{ github.ref_name }}"
           body: |
             Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip ${{ github.ref_name }}:
-            - **20 Kişilik Kadro (1 Yönetici + 1 Çavuş + 18 Personel)** ve çalışma yeri takibi.
+            - **v2.5.0 güvenlik:** 5 hatalı girişte 15 dk kilit, canlı modda yalnızca Yönetici ile kurulum (kayıt kapalı), geçersiz saat/itiraz doğrulamaları, virgüllü saat desteği.
+            - **Kadro:** 1 Yönetici + 1 Çavuş + personel (Yönetici ekler).
             - **Personel Ekranı:** Büyük aylık mesai özeti, 6 aylık ücret & Bayram/Resmi Tatil çarpanı (`2x`) kesintisiz hesabı, aktif takvim, birlikte gelenlerin yalnızca isimleri ve **Mesai Bildir / İtiraz Et**.
             - **Yönetici & Çavuş Ekranı:** Tek dokunuşla günlük vardiya/mesai girişi, ortak onay ekranı, **TC + Tarih bazlı Word (`.docx`) / Excel (`.xlsx`) & WhatsApp paylaşımı**, yetki devri, ay sonu kesimi, 3 aylık otomatik temizlik ve değişiklik günlüğü (Audit Log).
             - **Android Uygulama İçi Güncelleyici:** Yeni sürüm çıktığında doğrudan GitHub Releases üzerinden indirip kurar.

@@ -1,8 +1,11 @@
 import csv
 import io
 import json
+import math
 import os
 import secrets
+import threading
+import time
 import urllib.error
 import urllib.request
 from datetime import date, datetime
@@ -23,6 +26,7 @@ from db import (
     mask_tc,
     month_key_from_date,
     oldest_retained_month_key,
+    seed_admin_only,
     seed_demo_data,
     shift_month_key,
     verify_password,
@@ -31,19 +35,67 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "2.4.1"
+APP_VERSION = "2.5.0"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
+DEMO_MODE = os.environ.get("VARDIYA_DEMO_MODE", "1") == "1"
+
 app = Flask(__name__, static_folder=STATIC_DIR, static_url_path="")
-app.secret_key = os.environ.get("VARDIYA_SECRET_KEY") or secrets.token_hex(32)
+_secret = os.environ.get("VARDIYA_SECRET_KEY")
+if not _secret and not DEMO_MODE:
+    raise RuntimeError("Canlı modda (VARDIYA_DEMO_MODE=0) VARDIYA_SECRET_KEY zorunludur.")
+app.secret_key = _secret or secrets.token_hex(32)
 app.config.update(
     SESSION_COOKIE_HTTPONLY=True,
     SESSION_COOKIE_SAMESITE="Lax",
+    SESSION_COOKIE_SECURE=os.environ.get("VARDIYA_COOKIE_SECURE", "0") == "1",
     JSON_AS_ASCII=False,
 )
 
-DEMO_MODE = os.environ.get("VARDIYA_DEMO_MODE", "1") == "1"
+# --- Giriş denemesi sınırı (4 haneli şifre kaba kuvvet koruması) ---
+LOGIN_MAX_FAILS = 5
+LOGIN_LOCK_SECONDS = 15 * 60
+_login_fails: dict[str, tuple[int, float]] = {}
+_login_lock = threading.Lock()
+
+
+def _login_key(tc_no: str) -> str:
+    return tc_no
+
+
+def _login_locked_for(key: str) -> int:
+    with _login_lock:
+        count, until = _login_fails.get(key, (0, 0.0))
+        if count >= LOGIN_MAX_FAILS and until > time.time():
+            return int(until - time.time()) + 1
+        if count >= LOGIN_MAX_FAILS and until <= time.time():
+            _login_fails.pop(key, None)
+        return 0
+
+
+def _login_register_fail(key: str) -> None:
+    with _login_lock:
+        count, _ = _login_fails.get(key, (0, 0.0))
+        _login_fails[key] = (count + 1, time.time() + LOGIN_LOCK_SECONDS)
+
+
+def _login_reset(key: str) -> None:
+    with _login_lock:
+        _login_fails.pop(key, None)
+
+
+def parse_hours(raw) -> float:
+    """Saat değerini ayrıştırır: TR virgülü kabul eder, nan/inf reddeder."""
+    if raw in (None, ""):
+        return 0.0
+    try:
+        val = float(str(raw).strip().replace(",", "."))
+    except (ValueError, TypeError):
+        raise ValueError("Mesai saati sayısal olmalıdır.")
+    if not math.isfinite(val):
+        raise ValueError("Mesai saati sayısal olmalıdır.")
+    return val
 
 
 def format_shift_summary(status: str, overtime_hours: float, note: str = "") -> str:
@@ -183,7 +235,9 @@ def _is_valid_pin(pin: str) -> bool:
 
 @app.route("/api/register", methods=["POST"])
 def api_register():
-    """İlk girişte personelin TC, Ad Soyad, Doğum Tarihi, Telefon ve kendi 4 haneli şifresi ile kaydı."""
+    """İlk girişte personelin TC, Ad Soyad, Doğum Tarihi, Telefon ve kendi 4 haneli şifresi ile kaydı (yalnızca deneme modunda)."""
+    if not DEMO_MODE:
+        return jsonify({"error": "Kayıt kapalıdır. Personeli Yönetici ekler; giriş için Yöneticiye başvurunuz."}), 403
     data = request.get_json(silent=True) or {}
     tc_no = str(data.get("tc_no", "")).strip()
     full_name = str(data.get("full_name", "")).strip()
@@ -259,6 +313,11 @@ def api_login():
     if not _is_valid_pin(password):
         return jsonify({"error": "Şifre 4 haneli sayı olmalıdır."}), 400
 
+    lock_key = _login_key(tc_no)
+    wait = _login_locked_for(lock_key)
+    if wait:
+        return jsonify({"error": f"Çok fazla hatalı deneme. {max(1, wait // 60)} dakika sonra tekrar deneyiniz."}), 429
+
     conn = get_conn()
     try:
         maybe_run_daily_retention(conn)
@@ -267,7 +326,10 @@ def api_login():
             (tc_no,),
         ).fetchone()
         if not user or not user["active"] or not verify_password(password, user["password_hash"]):
+            _login_register_fail(lock_key)
             return jsonify({"error": "TC Kimlik Numarası veya 4 haneli şifre hatalı."}), 401
+
+        _login_reset(lock_key)
 
         session["user_id"] = user["id"]
         return jsonify(
@@ -530,13 +592,7 @@ def api_get_shifts(user):
 def _normalize_shift_payload(status: str, overtime_hours_raw) -> tuple[str, float]:
     if status not in STATUS_LABELS:
         raise ValueError("Geçersiz vardiya durumu.")
-    try:
-        if overtime_hours_raw in (None, ""):
-            hrs = 0.0
-        else:
-            hrs = float(str(overtime_hours_raw).strip().replace(",", "."))
-    except (ValueError, TypeError):
-        raise ValueError("Mesai saati sayısal olmalıdır.")
+    hrs = parse_hours(overtime_hours_raw)
 
     if abs(hrs) > 24:
         raise ValueError("Mesai saati 24 saatten fazla olamaz.")
@@ -886,11 +942,18 @@ def api_create_objection(user):
     if len(reason) < 5:
         return jsonify({"error": "Açıklama girmek zorunludur (en az 5 karakter)."}), 400
 
+    if requested_status not in STATUS_LABELS:
+        return jsonify({"error": "Geçersiz talep durumu."}), 400
+    if parsed_date > date.today():
+        return jsonify({"error": "Gelecek tarih için bildirim veya itiraz açılamaz."}), 400
+    if month_key_from_date(parsed_date) < oldest_retained_month_key():
+        return jsonify({"error": "3 aydan eski tarihler için bildirim veya itiraz açılamaz."}), 400
+
     requested_hours = None
     if requested_hours_raw not in (None, ""):
         try:
-            requested_hours = round(float(requested_hours_raw), 2)
-        except (ValueError, TypeError):
+            requested_hours = round(parse_hours(requested_hours_raw), 2)
+        except ValueError:
             return jsonify({"error": "Talep edilen saat sayısal olmalıdır."}), 400
     if requested_status != "normal":
         if requested_hours is None or requested_hours <= 0 or requested_hours > 24:
@@ -901,6 +964,13 @@ def api_create_objection(user):
     try:
         if is_month_closed(conn, month_key):
             return jsonify({"error": f"{month_key} ayı kesildiği için bildirim veya itiraz açılamaz."}), 400
+
+        dup = conn.execute(
+            "SELECT id FROM objections WHERE user_id = ? AND work_date = ? AND objection_type = ? AND status = 'pending'",
+            (user["id"], work_date_str, objection_type),
+        ).fetchone()
+        if dup:
+            return jsonify({"error": "Bu tarih ve tür için zaten bekleyen bir talebiniz var."}), 409
 
         now_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cur = conn.execute(
@@ -1184,10 +1254,12 @@ def api_close_month(user, month_key: str):
                 note or f"{month_key} ay sonu kesimi yapıldı.",
             ),
         )
-        conn.execute(
-            "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('active_month', ?)",
-            (next_month,),
-        )
+        cur_active = conn.execute("SELECT value FROM app_meta WHERE key = 'active_month'").fetchone()
+        if not cur_active or next_month > cur_active["value"]:
+            conn.execute(
+                "INSERT OR REPLACE INTO app_meta (key, value) VALUES ('active_month', ?)",
+                (next_month,),
+            )
         log_audit(
             conn,
             actor_id=user["id"],
@@ -1712,6 +1784,8 @@ def api_update_worker(user, target_id: int):
             return jsonify({"error": "Geçersiz rol."}), 400
         if target_id == user["id"] and role != "admin":
             return jsonify({"error": "Yönetici kendi yönetici yetkisini kaldıramaz."}), 400
+        if target_id == user["id"] and not active:
+            return jsonify({"error": "Yönetici kendi hesabını pasife alamaz."}), 400
 
         if new_password:
             if not _is_valid_pin(new_password):
@@ -1936,14 +2010,34 @@ def api_check_update(user):
                 "current_version": APP_VERSION,
                 "has_update": False,
                 "github_repo": GITHUB_REPO,
-                "message": "İnternet/GitHub bağlantısı kurulamadı. Mevcut sürüm (v1.0.0) ile çalışmaya devam edebilirsiniz.",
+                "message": f"İnternet/GitHub bağlantısı kurulamadı. Mevcut sürüm (v{APP_VERSION}) ile çalışmaya devam edebilirsiniz.",
             }
         )
 
 
 def bootstrap() -> None:
+    """Deneme modu: 20 kişilik örnek kadro. Canlı mod: yalnızca gerçek Yönetici (diğerlerini Yönetici ekler)."""
     init_db()
-    seed_demo_data()
+    if DEMO_MODE:
+        seed_demo_data()
+        return
+    admin_tc = os.environ.get("VARDIYA_ADMIN_TC", "").strip()
+    admin_pin = os.environ.get("VARDIYA_ADMIN_PIN", "").strip()
+    admin_name = os.environ.get("VARDIYA_ADMIN_NAME", "Lütfi Yıldız").strip() or "Lütfi Yıldız"
+    conn = get_conn()
+    try:
+        has_users = conn.execute("SELECT COUNT(*) FROM users").fetchone()[0] > 0
+    finally:
+        conn.close()
+    if has_users:
+        return
+    if len(admin_tc) != 11 or not admin_tc.isdigit() or not _is_valid_pin(admin_pin):
+        raise RuntimeError("İlk canlı kurulum için VARDIYA_ADMIN_TC (11 hane) ve VARDIYA_ADMIN_PIN (4 hane) gereklidir.")
+    seed_admin_only(admin_tc, admin_pin, admin_name)
+
+
+if not DEMO_MODE:
+    bootstrap()  # gunicorn "app:app" ile de veritabanı hazırlansın
 
 
 if __name__ == "__main__":
