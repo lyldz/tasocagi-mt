@@ -2090,6 +2090,40 @@
   // =========================================================================
   // 5. WORKER: ÖZETİM & TALEPLERİM (MOCKUP C)
   // =========================================================================
+  // Personel: bu ayın toplam mesai özeti (takvimin altında büyük kart)
+  function workerOvertimeCardHtml(s, data) {
+    const net = Number(s.net_overtime_hours || 0);
+    const normal = Number(s.normal_overtime_hours || 0);
+    const holiday = Number(s.holiday_overtime_hours || 0);
+    const shortage = Number(s.shortage_hours || 0);
+    const mult = Number((data.overtime_rate || state.overtimeRate || {}).holiday_multiplier || 2);
+    const monthName = fmtMonthTr(state.selectedMonth);
+    const headline = net > 0
+      ? `<div class="tabular" style="font-size:34px;font-weight:800;color:var(--amber-ink);line-height:1.1;">+${fmtHours(net)} <span style="font-size:18px;">saat</span></div>`
+      : net < 0
+        ? `<div class="tabular" style="font-size:34px;font-weight:800;color:var(--rose-ink);line-height:1.1;">${fmtHours(net)} <span style="font-size:18px;">saat</span></div>`
+        : `<div style="font-size:17px;font-weight:700;color:var(--ink);">Bu ay henüz fazla mesainiz yok</div>`;
+    const money = Number(s.estimated_gross_tl || 0) > 0
+      ? `<div class="tabular" style="margin-top:4px;font-size:14px;color:var(--muted);">Tahmini brüt: <strong>${esc(fmtTL(s.estimated_gross_tl))}</strong></div>`
+      : '';
+    const cell = (label, val) => `
+      <div style="flex:1;text-align:center;">
+        <div class="tabular" style="font-size:17px;font-weight:800;color:var(--ink);">${val}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${label}</div>
+      </div>`;
+    return `
+      <section class="card" style="padding:16px 14px;margin-top:12px;text-align:center;">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">${esc(monthName)} • Toplam Fazla Mesai</div>
+        ${headline}
+        ${money}
+        <div style="display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          ${cell('Normal mesai', `${fmtHours(normal)} sa`)}
+          ${cell(`Bayram (${mult}x)`, `${fmtHours(holiday)} sa`)}
+          ${cell('Eksik', `${fmtHours(shortage)} sa`)}
+        </div>
+      </section>`;
+  }
+
   function renderWorkerHome() {
     const data = state.shiftData;
     const s = data.my_summary;
@@ -2177,6 +2211,8 @@
         <div class="open-cal-grid" id="worker-cal-grid">${cells}</div>
         ${LEGEND_HTML}
       </section>
+
+      ${workerOvertimeCardHtml(s, data)}
 
       <div style="text-align:center;font-size:12.5px;color:var(--muted);padding:4px 8px;">
         <div><strong>Mesai eklemek</strong> veya <strong>düzeltme göndermek</strong> için takvimden bir güne dokunun.</div>
