@@ -5,7 +5,6 @@ import android.app.AlertDialog
 import android.content.Intent
 import android.graphics.Color
 import android.os.Bundle
-import android.view.Gravity
 import android.webkit.CookieManager
 import android.webkit.JavascriptInterface
 import android.webkit.URLUtil
@@ -16,7 +15,6 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import android.widget.EditText
 import android.widget.LinearLayout
-import android.widget.TextView
 import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.appcompat.app.AppCompatActivity
@@ -35,6 +33,7 @@ class MainActivity : AppCompatActivity() {
   private lateinit var webView: WebView
   private lateinit var swipeRefresh: SwipeRefreshLayout
   private val prefs by lazy { getSharedPreferences("tasocagi_prefs", MODE_PRIVATE) }
+  private var modalOpen = false
 
   companion object {
     private const val KEY_SERVER_URL = "server_url"
@@ -46,6 +45,21 @@ class MainActivity : AppCompatActivity() {
     fun checkUpdate() {
       runOnUiThread {
         AppUpdater.checkForUpdate(this@MainActivity, silentIfUpToDate = false)
+      }
+    }
+
+    @JavascriptInterface
+    fun openServerSettings() {
+      runOnUiThread {
+        showServerModeDialog()
+      }
+    }
+
+    @JavascriptInterface
+    fun setModalOpen(isOpen: Boolean) {
+      runOnUiThread {
+        modalOpen = isOpen
+        swipeRefresh.isEnabled = !isOpen
       }
     }
 
@@ -64,7 +78,7 @@ class MainActivity : AppCompatActivity() {
               startActivity(intent)
               return@runOnUiThread
             } catch (_: Exception) {
-              // Try next WhatsApp package or chooser
+              // Fallback to next WhatsApp package or chooser
             }
           }
         }
@@ -113,47 +127,15 @@ class MainActivity : AppCompatActivity() {
   override fun onCreate(savedInstanceState: Bundle?) {
     super.onCreate(savedInstanceState)
 
-    // Clean light/dark status bar handling without overlapping Android 15 system bars
     WindowCompat.setDecorFitsSystemWindows(window, true)
 
     val root = LinearLayout(this).apply {
       orientation = LinearLayout.VERTICAL
-      setBackgroundColor(Color.parseColor("#0F4C81"))
+      setBackgroundColor(Color.parseColor("#F8FAFC"))
     }
-
-    // Minimal native top bar for Server URL & In-App Update check
-    val bar = LinearLayout(this).apply {
-      orientation = LinearLayout.HORIZONTAL
-      setBackgroundColor(Color.parseColor("#0F4C81"))
-      setPadding(32, 22, 28, 22)
-      gravity = Gravity.CENTER_VERTICAL
-    }
-    val titleTv = TextView(this).apply {
-      text = "Taş Ocağı Vardiya  v${BuildConfig.VERSION_NAME}"
-      setTextColor(Color.WHITE)
-      textSize = 14f
-      layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f)
-    }
-    val updateBtn = TextView(this).apply {
-      text = "Güncelle"
-      setTextColor(Color.parseColor("#FDE68A"))
-      textSize = 13f
-      setPadding(18, 10, 18, 10)
-      setOnClickListener { AppUpdater.checkForUpdate(this@MainActivity, silentIfUpToDate = false) }
-    }
-    val serverBtn = TextView(this).apply {
-      text = "Sunucu"
-      setTextColor(Color.WHITE)
-      textSize = 13f
-      setPadding(18, 10, 8, 10)
-      setOnClickListener { showServerModeDialog() }
-    }
-    bar.addView(titleTv)
-    bar.addView(updateBtn)
-    bar.addView(serverBtn)
 
     swipeRefresh = SwipeRefreshLayout(this).apply {
-      setBackgroundColor(Color.parseColor("#F5F4F0"))
+      setBackgroundColor(Color.parseColor("#F8FAFC"))
       layoutParams = LinearLayout.LayoutParams(
         LinearLayout.LayoutParams.MATCH_PARENT,
         0,
@@ -167,8 +149,11 @@ class MainActivity : AppCompatActivity() {
       settings.databaseEnabled = true
       settings.allowFileAccess = true
       settings.allowContentAccess = true
-      settings.useWideViewPort = true
-      settings.loadWithOverviewMode = true
+      // Use exact device viewport width so cards and modals never overflow horizontally
+      settings.useWideViewPort = false
+      settings.loadWithOverviewMode = false
+      settings.setSupportZoom(false)
+      settings.builtInZoomControls = false
       addJavascriptInterface(AndroidBridge(), "AndroidBridge")
       CookieManager.getInstance().setAcceptCookie(true)
       CookieManager.getInstance().setAcceptThirdPartyCookies(this, true)
@@ -177,6 +162,8 @@ class MainActivity : AppCompatActivity() {
       webViewClient = object : WebViewClient() {
         override fun onPageFinished(view: WebView?, url: String?) {
           swipeRefresh.isRefreshing = false
+          modalOpen = false
+          swipeRefresh.isEnabled = true
         }
 
         override fun onReceivedError(
@@ -199,19 +186,18 @@ class MainActivity : AppCompatActivity() {
         }
       }
 
-      // Direct Word (.docx) / Excel (.xlsx) download + WhatsApp share sheet for Yönetici & Çavuş
       setDownloadListener { url, _, contentDisposition, mimeType, _ ->
         downloadAndShareReport(url, contentDisposition, mimeType)
       }
     }
 
     swipeRefresh.addView(webView)
+    swipeRefresh.setOnChildScrollUpCallback { _, _ -> modalOpen || webView.scrollY > 0 }
     swipeRefresh.setOnRefreshListener { webView.reload() }
 
-    root.addView(bar)
     root.addView(swipeRefresh)
 
-    // Ensure proper insets on Android 15 (API 35) edge-to-edge devices
+    // Proper insets on Android 15 (API 35) edge-to-edge devices
     ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
       val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
       v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
@@ -222,11 +208,14 @@ class MainActivity : AppCompatActivity() {
 
     onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
       override fun handleOnBackPressed() {
-        if (webView.canGoBack()) webView.goBack() else finish()
+        webView.evaluateJavascript("window.__handleAndroidBack ? window.__handleAndroidBack() : false") { result ->
+          if (result != "true") {
+            if (webView.canGoBack()) webView.goBack() else finish()
+          }
+        }
       }
     })
 
-    // Default to instant on-device mode unless a custom server URL is explicitly saved
     val savedUrl = prefs.getString(KEY_SERVER_URL, "")
     if (savedUrl.isNullOrBlank()) {
       webView.loadUrl(LOCAL_ASSET_URL)
@@ -234,7 +223,6 @@ class MainActivity : AppCompatActivity() {
       webView.loadUrl(savedUrl)
     }
 
-    // Silent background update check on launch
     AppUpdater.checkForUpdate(this, silentIfUpToDate = true)
   }
 
@@ -247,7 +235,7 @@ class MainActivity : AppCompatActivity() {
     }
     AlertDialog.Builder(this)
       .setTitle("Bağlantı Modu / Sunucu")
-      .setMessage("Şu an sunucunuz yoksa 'Cihaz İçi Mod' ile tüm özellikleri hemen deneyebilirsiniz. Kendi sunucunuz hazır olduğunda adresini buraya yazabilirsiniz:")
+      .setMessage("Sunucu adresiniz yoksa 'Cihaz İçi Mod' ile tüm özellikleri kullanabilirsiniz. Sunucunuz hazır olduğunda adresini buraya yazın:")
       .setView(input)
       .setPositiveButton("Sunucuya Bağlan") { _, _ ->
         val raw = input.text.toString().trim().trimEnd('/')

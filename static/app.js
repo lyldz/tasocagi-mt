@@ -221,17 +221,65 @@
     return data;
   }
 
-  // --- Bottom Sheet ---
+  // --- Modal / Sheet ---
+  function isSheetOpen() {
+    return !document.getElementById('sheet-backdrop').classList.contains('hidden');
+  }
+
   function openSheet(html) {
     const bd = document.getElementById('sheet-backdrop');
     const box = document.getElementById('sheet-box');
-    box.innerHTML = `<div class="sheet-handle"></div>${html}`;
+    box.innerHTML = html;
+    box.scrollTop = 0;
     bd.classList.remove('hidden');
+    document.body.classList.add('sheet-open');
+    if (window.AndroidBridge && typeof window.AndroidBridge.setModalOpen === 'function') {
+      window.AndroidBridge.setModalOpen(true);
+    }
   }
 
   function closeSheet() {
     document.getElementById('sheet-backdrop').classList.add('hidden');
+    document.body.classList.remove('sheet-open');
+    if (window.AndroidBridge && typeof window.AndroidBridge.setModalOpen === 'function') {
+      window.AndroidBridge.setModalOpen(false);
+    }
   }
+
+  function openConfirmSheet(title, message, confirmLabel, onConfirm) {
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${esc(title)}</h3>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
+      </div>
+      <p style="margin:0 0 16px;font-size:14px;color:var(--ink-secondary);">${esc(message)}</p>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+        <button type="button" class="btn btn-secondary" id="cf-cancel">Vazgeç</button>
+        <button type="button" class="btn btn-amber" id="cf-ok">${esc(confirmLabel)}</button>
+      </div>
+    `);
+    document.getElementById('sh-close').onclick = closeSheet;
+    document.getElementById('cf-cancel').onclick = closeSheet;
+    document.getElementById('cf-ok').onclick = async () => {
+      closeSheet();
+      await onConfirm();
+    };
+  }
+
+  window.__handleAndroidBack = () => {
+    if (isSheetOpen()) {
+      closeSheet();
+      return true;
+    }
+    if (state.user && state.tab === 'manage' && state.manageSub !== 'menu') {
+      state.manageSub = 'menu';
+      renderManageMenu();
+      return true;
+    }
+    return false;
+  };
 
   document.getElementById('sheet-backdrop').addEventListener('click', (e) => {
     if (e.target.id === 'sheet-backdrop') closeSheet();
@@ -357,27 +405,46 @@
     }
   });
 
+  function resetUserState() {
+    state.user = null;
+    state.selectedMonth = '';
+    state.selectedDate = '';
+    state.shiftData = null;
+    state.objections = [];
+    state.auditLogs = [];
+    state.monthsInfo = null;
+    state.workersList = [];
+    state.bulkDraft = {};
+    state.draftDirty = false;
+    state.manageSub = 'menu';
+    state.approvalsFilter = 'pending';
+    state.puantajSearch = '';
+    state.staffSearch = '';
+    state.logSearch = '';
+  }
+
   async function checkSession() {
     const me = await api('/api/me');
     if (!me.authenticated) {
+      resetUserState();
+      setStickyCta('');
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('login-view').classList.remove('hidden');
       return;
     }
+    resetUserState();
     state.user = me.user;
     state.today = me.today;
     state.activeMonth = me.active_month;
     state.oldestRetainedMonth = me.oldest_retained_month;
     state.pendingCount = me.pending_objections_count || 0;
     state.overtimeRate = me.overtime_rate || state.overtimeRate;
-    state.appVersion = me.app_version || '2.0.0';
+    state.appVersion = me.app_version || '2.2.0';
     state.githubRepo = me.github_repo || 'lyldz/tasocagi-mt';
-    if (!state.selectedMonth) state.selectedMonth = state.activeMonth;
-    if (!state.selectedDate || !state.selectedDate.startsWith(state.selectedMonth)) {
-      state.selectedDate = state.today.startsWith(state.selectedMonth)
-        ? state.today
-        : `${state.selectedMonth}-01`;
-    }
+    state.selectedMonth = state.activeMonth;
+    state.selectedDate = state.today.startsWith(state.selectedMonth)
+      ? state.today
+      : `${state.selectedMonth}-01`;
 
     document.getElementById('login-view').classList.add('hidden');
     document.getElementById('app-view').classList.remove('hidden');
@@ -581,14 +648,27 @@
 
     const markAll = document.getElementById('btn-mark-all');
     if (markAll) {
-      markAll.onclick = () => {
-        workers.forEach((w) => {
-          if (state.bulkDraft[w.id].status === 'none') {
-            state.bulkDraft[w.id] = { status: 'normal', overtime_hours: 0, note: '' };
-          }
-        });
-        state.draftDirty = true;
-        renderTodayWorkerRows(workers, closed);
+      markAll.onclick = async () => {
+        markAll.disabled = true;
+        const entries = workers
+          .filter((w) => state.bulkDraft[w.id].status === 'none')
+          .map((w) => ({ user_id: w.id, status: 'normal', overtime_hours: 0, note: '' }));
+        if (!entries.length) {
+          showToast('Tüm personel için kayıt zaten girilmiş.', '');
+          markAll.disabled = false;
+          return;
+        }
+        try {
+          await api('/api/shifts/bulk', {
+            method: 'POST',
+            body: { work_date: state.selectedDate, entries }
+          });
+          showToast(`${entries.length} personel Geldi olarak kaydedildi.`, 'success');
+          await loadCurrentTab();
+        } catch (err) {
+          showToast(err.message, 'error');
+          markAll.disabled = false;
+        }
       };
     }
 
@@ -607,6 +687,7 @@
   }
 
   function renderTodayWorkerRows(workers, closed) {
+    setStickyCta('');
     const presentCount = workers.filter((w) => isPresentStatus(state.bulkDraft[w.id]?.status)).length;
     const isTodaySel = state.selectedDate === state.today;
     const dayTitle = `${fmtDayShortTr(state.selectedDate)}${isTodaySel ? ' (Bugün)' : ''}`;
@@ -665,61 +746,40 @@
       list.querySelectorAll('.worker-card').forEach((card) => {
         const uid = Number(card.dataset.uid);
         const worker = workers.find((x) => x.id === uid);
-        card.querySelector('[data-act="toggle"]').addEventListener('click', () => {
+        const toggleBtn = card.querySelector('[data-act="toggle"]');
+        toggleBtn.addEventListener('click', async () => {
+          toggleBtn.disabled = true;
           const cur = state.bulkDraft[uid];
-          if (isPresentStatus(cur.status)) {
-            state.bulkDraft[uid] = { status: 'none', overtime_hours: 0, note: '' };
-          } else {
-            state.bulkDraft[uid] = { status: 'normal', overtime_hours: 0, note: cur.note || '' };
+          try {
+            if (isPresentStatus(cur.status)) {
+              await api('/api/shifts', {
+                method: 'DELETE',
+                body: { user_id: uid, work_date: state.selectedDate }
+              });
+              state.bulkDraft[uid] = { status: 'none', overtime_hours: 0, note: '' };
+            } else {
+              await api('/api/shifts', {
+                method: 'POST',
+                body: { user_id: uid, work_date: state.selectedDate, status: 'normal', overtime_hours: 0, note: cur.note || '' }
+              });
+              state.bulkDraft[uid] = { status: 'normal', overtime_hours: 0, note: cur.note || '' };
+            }
+            state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+            renderManagerToday();
+          } catch (err) {
+            showToast(err.message, 'error');
+            toggleBtn.disabled = false;
           }
-          state.draftDirty = true;
-          renderTodayWorkerRows(workers, closed);
         });
         card.querySelectorAll('[data-act="sheet"]').forEach((el) => {
           el.addEventListener('click', () => {
-            openQuickShiftSheet(worker, state.selectedDate, state.bulkDraft[uid], (updated) => {
-              state.bulkDraft[uid] = updated;
-              state.draftDirty = true;
-              renderTodayWorkerRows(workers, closed);
-            });
+            openQuickShiftSheet(worker, state.selectedDate, state.bulkDraft[uid], async () => {
+              state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+              renderManagerToday();
+            }, true);
           });
         });
       });
-
-      setStickyCta(`
-        <div class="fab-save-wrap">
-          <button type="button" class="fab-save-btn" id="btn-save-today">
-            ${state.draftDirty ? 'Kaydet •' : 'Kaydet'}
-          </button>
-        </div>
-      `);
-
-      document.getElementById('btn-save-today').onclick = async () => {
-        const btn = document.getElementById('btn-save-today');
-        btn.disabled = true;
-        btn.textContent = 'Kaydediliyor...';
-        try {
-          const entries = workers.map((w) => ({
-            user_id: w.id,
-            status: state.bulkDraft[w.id].status,
-            overtime_hours: state.bulkDraft[w.id].overtime_hours,
-            note: state.bulkDraft[w.id].note
-          }));
-          const res = await api('/api/shifts/bulk', {
-            method: 'POST',
-            body: { work_date: state.selectedDate, entries }
-          });
-          state.draftDirty = false;
-          showToast(`${fmtDayShortTr(state.selectedDate)} kaydedildi (${res.saved_count} işlem).`, 'success');
-          await loadCurrentTab();
-        } catch (err) {
-          showToast(err.message, 'error');
-          btn.disabled = false;
-          btn.textContent = `${fmtDayShortTr(state.selectedDate)} Kayıtlarını Kaydet`;
-        }
-      };
-    } else {
-      setStickyCta('');
     }
   }
 
@@ -1074,6 +1134,9 @@
         </div>
 
         <div style="margin-top:10px;font-size:14px;color:var(--ink);">${esc(o.reason)}</div>
+        <div style="margin-top:6px;font-size:12px;color:var(--muted);">
+          Mevcut Kayıt: <strong>${esc(o.current_shift_status ? `${STATUS_META[o.current_shift_status]?.label || o.current_shift_status}${o.current_shift_hours ? ` (${o.current_shift_hours > 0 ? '+' : ''}${fmtHours(o.current_shift_hours)} sa)` : ''}` : 'Kayıt yok')}</strong>
+        </div>
 
         ${isManager && (o.admin_note || o.foreman_note) ? `
           <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;display:grid;gap:4px;">
@@ -1286,17 +1349,43 @@
   }
 
   function openWorkerMonthlyDetailSheet(worker, rowSum, wShifts, closed) {
+    const rate = state.overtimeRate || { hourly_rate: 250, holiday_multiplier: 2 };
+    const estTl = rowSum.estimated_gross_tl != null
+      ? rowSum.estimated_gross_tl
+      : Math.max(0, Number(rowSum.net_overtime_hours || 0)) * Number(rate.hourly_rate || 250);
+
     openSheet(`
       <div class="sheet-header">
         <div>
           <h3 class="sheet-title">${esc(worker.full_name)}</h3>
-          <div class="sheet-sub">${esc(fmtMonthTr(state.selectedMonth))} • ${rowSum.days_worked} gün • Net ${rowSum.net_overtime_hours >= 0 ? '+' : ''}${fmtHours(rowSum.net_overtime_hours)} sa</div>
+          <div class="sheet-sub">${esc(worker.title || '')} • ${esc(fmtMonthTr(state.selectedMonth))}</div>
         </div>
         <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
-      <div class="worker-list" style="margin-bottom:8px;">
+
+      <div style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:12px;text-align:center;">
+        <div style="padding:8px 4px;border-radius:10px;background:var(--surface-soft);">
+          <div style="font-size:11px;color:var(--muted);font-weight:700;">Çalışılan</div>
+          <div class="tabular" style="font-size:15px;font-weight:800;color:var(--ink);">${rowSum.days_worked} gün</div>
+        </div>
+        <div style="padding:8px 4px;border-radius:10px;background:var(--amber-soft);">
+          <div style="font-size:11px;color:var(--amber-ink);font-weight:700;">Net Mesai</div>
+          <div class="tabular" style="font-size:15px;font-weight:800;color:var(--amber-ink);">${rowSum.net_overtime_hours >= 0 ? '+' : ''}${fmtHours(rowSum.net_overtime_hours)} sa</div>
+        </div>
+        <div style="padding:8px 4px;border-radius:10px;background:var(--navy-soft);">
+          <div style="font-size:11px;color:var(--navy);font-weight:700;">Tahmini</div>
+          <div class="tabular" style="font-size:14px;font-weight:800;color:var(--navy);">${fmtTL(estTl)}</div>
+        </div>
+      </div>
+
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--muted);">
+        <span class="tabular">İzin: <strong>${rowSum.leave_days || 0}</strong> • Yok: <strong>${rowSum.absent_days || 0}</strong>${rowSum.holiday_overtime_hours ? ` • Bayram: <strong>+${fmtHours(rowSum.holiday_overtime_hours)} sa</strong>` : ''}</span>
+        ${!closed ? '<button type="button" class="btn btn-primary btn-sm" id="btn-add-worker-day">+ Gün Ekle</button>' : ''}
+      </div>
+
+      <div class="worker-list" style="margin-bottom:4px;">
         ${wShifts.length === 0
-          ? '<div style="text-align:center;color:var(--muted);padding:20px;">Bu ay kayıtlı gün yok.</div>'
+          ? '<div style="text-align:center;color:var(--muted);padding:18px;">Bu ay kayıtlı gün yok.</div>'
           : wShifts.map((sh) => {
               const stLabel = STATUS_META[sh.status]?.label || sh.status;
               const hrStr = sh.overtime_hours ? ` (${sh.overtime_hours > 0 ? '+' : ''}${fmtHours(sh.overtime_hours)} sa)` : '';
@@ -1321,6 +1410,14 @@
 
     document.getElementById('sh-close').onclick = closeSheet;
     if (!closed) {
+      const addDayBtn = document.getElementById('btn-add-worker-day');
+      if (addDayBtn) {
+        addDayBtn.onclick = () => {
+          const defDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
+          const ex = wShifts.find((x) => x.work_date === defDate);
+          openQuickShiftSheet(worker, defDate, ex, () => loadCurrentTab(), true);
+        };
+      }
       document.querySelectorAll('#sheet-box .puantaj-row[data-date]').forEach((row) => {
         row.onclick = () => {
           const dt = row.dataset.date;
@@ -1540,9 +1637,9 @@
 
       <div class="worker-list">
         ${list.map((u) => `
-          <div class="puantaj-row" data-uid="${u.id}">
+          <div class="puantaj-row" data-uid="${u.id}" style="${u.active ? '' : 'opacity:0.65;'}">
             <div class="worker-card-info">
-              <div class="worker-card-name">${esc(u.full_name)} ${renderEmpDot(u)}</div>
+              <div class="worker-card-name">${esc(u.full_name)} ${renderEmpDot(u)} ${u.active ? '' : '<span class="status-badge badge-closed" style="margin-left:6px;">Pasif</span>'}</div>
               <div class="worker-card-sub">${esc(u.title)} • ${esc(isAdmin ? (u.tc_no || u.tc_masked) : u.tc_masked)}</div>
             </div>
             <div class="puantaj-right">
@@ -1673,17 +1770,23 @@
       renderManageMenu();
     };
     if (isAdmin) {
-      document.getElementById('btn-close-month').onclick = async () => {
-        if (!confirm(`${fmtMonthTr(m.active_month)} ayını kesip kilitlemek istediğinize emin misiniz?`)) return;
-        try {
-          const res = await api(`/api/months/${encodeURIComponent(m.active_month)}/close`, { method: 'POST', body: {} });
-          state.activeMonth = res.next_month;
-          state.selectedMonth = res.next_month;
-          showToast(`${fmtMonthTr(m.active_month)} kesildi. Yeni ay: ${fmtMonthTr(res.next_month)}`, 'success');
-          await loadManageTab();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
+      document.getElementById('btn-close-month').onclick = () => {
+        openConfirmSheet(
+          'Ay Sonu Kesimi',
+          `${fmtMonthTr(m.active_month)} ayını kesip kilitlemek ve yeni aya geçmek istediğinize emin misiniz?`,
+          'Evet, Kes ve Kilitle',
+          async () => {
+            try {
+              const res = await api(`/api/months/${encodeURIComponent(m.active_month)}/close`, { method: 'POST', body: {} });
+              state.activeMonth = res.next_month;
+              state.selectedMonth = res.next_month;
+              showToast(`${fmtMonthTr(m.active_month)} kesildi. Yeni ay: ${fmtMonthTr(res.next_month)}`, 'success');
+              await loadManageTab();
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          }
+        );
       };
       document.getElementById('btn-purge-old').onclick = async () => {
         try {
@@ -2152,6 +2255,7 @@
   // 6. PROFILE, PASSWORD & UPDATER SHEETS
   // =========================================================================
   function openProfileSheet() {
+    const hasAndroidServer = Boolean(window.AndroidBridge && typeof window.AndroidBridge.openServerSettings === 'function');
     openSheet(`
       <div class="sheet-header">
         <div>
@@ -2181,6 +2285,18 @@
           </div>
           <span class="chevron">›</span>
         </button>
+        ${hasAndroidServer ? `
+          <button type="button" class="menu-item" id="prof-server">
+            <div class="menu-item-left">
+              <span class="menu-icon">🌐</span>
+              <div>
+                <div class="menu-item-title">Sunucu / Bağlantı Modu</div>
+                <div class="menu-item-sub">Cihaz içi mod veya belediye sunucusu</div>
+              </div>
+            </div>
+            <span class="chevron">›</span>
+          </button>
+        ` : ''}
         <button type="button" class="menu-item" id="prof-logout">
           <div class="menu-item-left">
             <span class="menu-icon" style="background:var(--rose-soft);color:var(--rose);">⎋</span>
@@ -2196,10 +2312,17 @@
     document.getElementById('sh-close').onclick = closeSheet;
     document.getElementById('prof-pw').onclick = openChangePasswordSheet;
     document.getElementById('prof-upd').onclick = openUpdaterSheet;
+    const srvBtn = document.getElementById('prof-server');
+    if (srvBtn) {
+      srvBtn.onclick = () => {
+        closeSheet();
+        window.AndroidBridge.openServerSettings();
+      };
+    }
     document.getElementById('prof-logout').onclick = async () => {
       await api('/api/logout', { method: 'POST' });
       closeSheet();
-      state.user = null;
+      resetUserState();
       setStickyCta('');
       document.getElementById('app-view').classList.add('hidden');
       document.getElementById('login-view').classList.remove('hidden');

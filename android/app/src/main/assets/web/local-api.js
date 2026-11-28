@@ -10,7 +10,7 @@
 
   const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
   const SESSION_KEY = 'tasocagi_mt_local_session_v121';
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.2.0';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
@@ -124,7 +124,7 @@
       {
         id: 1, created_at: nowStr(), actor_id: 1, actor_name: 'Lütfi Yıldız', actor_role: 'admin',
         action: 'SISTEM_KURULUM', target_user_id: null, target_user_name: '', work_date: '',
-        before_value: '', after_value: 'v1.2.0', detail: 'Cihaz içi taş ocağı vardiya takip veritabanı oluşturuldu (20 personel).'
+        before_value: '', after_value: `v${APP_VERSION}`, detail: 'Cihaz içi taş ocağı vardiya takip veritabanı oluşturuldu (20 personel).'
       }
     ];
 
@@ -186,13 +186,18 @@
     return db.users.filter((u) => u.active).map((w) => {
       const list = db.shifts.filter((s) => s.user_id === w.id && s.month_key === monthKey);
       const days_worked = list.filter((s) => PRESENT.has(s.status)).length;
-      const overtime_hours = Number(list.filter((s) => s.overtime_hours > 0).reduce((a, b) => a + b.overtime_hours, 0).toFixed(2));
+      const normal_overtime_hours = Number(list.filter((s) => s.status === 'overtime' && s.overtime_hours > 0).reduce((a, b) => a + b.overtime_hours, 0).toFixed(2));
+      const holiday_overtime_hours = Number(list.filter((s) => s.status === 'holiday_work' && s.overtime_hours > 0).reduce((a, b) => a + b.overtime_hours, 0).toFixed(2));
+      const overtime_hours = Number((normal_overtime_hours + holiday_overtime_hours).toFixed(2));
       const shortage_hours = Number(list.filter((s) => s.overtime_hours < 0).reduce((a, b) => a + Math.abs(b.overtime_hours), 0).toFixed(2));
+      const eff = Math.max(0, (normal_overtime_hours - shortage_hours) + holiday_overtime_hours * db.meta.holiday_multiplier);
       return {
         user_id: w.id, full_name: w.full_name, title: w.title,
         employment_type: w.employment_type, badge_color: w.badge_color,
-        days_worked, overtime_hours, shortage_hours,
+        days_worked, normal_overtime_hours, holiday_overtime_hours,
+        overtime_hours, shortage_hours,
         net_overtime_hours: Number((overtime_hours - shortage_hours).toFixed(2)),
+        estimated_gross_tl: Number((eff * db.meta.hourly_rate).toFixed(2)),
         leave_days: list.filter((s) => s.status === 'leave').length,
         absent_days: list.filter((s) => s.status === 'absent').length
       };
@@ -433,8 +438,12 @@
 
     if (path === '/api/objections' && method === 'POST') {
       const wd = String(body.work_date || '');
+      const mk = monthKeyFromIso(wd);
+      if (db.closures[mk]?.status === 'closed') {
+        return jsonResp({ error: 'Bu ay kesildiği için bildirim veya itiraz yapılamaz.' }, 400);
+      }
       const o = {
-        id: db.nextIds.obj++, user_id: me.id, work_date: wd, month_key: monthKeyFromIso(wd),
+        id: db.nextIds.obj++, user_id: me.id, work_date: wd, month_key: mk,
         objection_type: body.objection_type || 'overtime_claim',
         requested_status: body.requested_status || 'overtime',
         requested_hours: body.requested_hours != null ? Number(body.requested_hours) : null,
@@ -507,11 +516,18 @@
     }
 
     if (path === '/api/retention/purge' && method === 'POST') {
+      if (me.role !== 'admin') return jsonResp({ error: 'Yetkiniz yok.' }, 403);
       const oldest = shiftMonthKey(monthKeyFromIso(todayIso()), -2);
-      const b = db.shifts.length;
+      const bShifts = db.shifts.length;
+      const bObjs = db.objections.length;
+      const bLogs = db.audit_logs.length;
       db.shifts = db.shifts.filter((s) => s.month_key >= oldest);
+      db.objections = db.objections.filter((o) => o.month_key >= oldest);
+      db.audit_logs = db.audit_logs.filter((l) => String(l.created_at || '').slice(0, 7) >= oldest);
+      const total_deleted = (bShifts - db.shifts.length) + (bObjs - db.objections.length) + (bLogs - db.audit_logs.length);
+      addLog(db, me, 'ESKI_KAYIT_TEMIZLE', { after_value: `${total_deleted} kayıt silindi`, detail: `3 ay kuralı temizliği (en eski ay: ${oldest}).` });
       saveDb(db);
-      return jsonResp({ ok: true, total_deleted: b - db.shifts.length, oldest_retained_month: oldest });
+      return jsonResp({ ok: true, total_deleted, oldest_retained_month: oldest });
     }
 
     if (path === '/api/workers' && method === 'GET') {
@@ -528,13 +544,22 @@
 
     if (path === '/api/workers' && method === 'POST') {
       if (me.role !== 'admin') return jsonResp({ error: 'Yetkiniz yok.' }, 403);
+      const tc = String(body.tc_no || '').trim();
+      const full_name = String(body.full_name || '').trim();
+      const pin = String(body.password || '').trim();
+      if (!/^\d{11}$/.test(tc)) return jsonResp({ error: 'TC Kimlik No 11 haneli rakam olmalıdır.' }, 400);
+      if (full_name.length < 3) return jsonResp({ error: 'Ad Soyad en az 3 karakter olmalıdır.' }, 400);
+      if (!/^\d{4}$/.test(pin)) return jsonResp({ error: 'Başlangıç şifresi tam 4 haneli sayı olmalıdır.' }, 400);
+      if (db.users.some((x) => x.tc_no === tc)) return jsonResp({ error: 'Bu TC Kimlik Numarası zaten kayıtlı.' }, 409);
       const nu = {
-        id: db.nextIds.user++, tc_no: String(body.tc_no || ''), full_name: String(body.full_name || ''),
-        role: body.role || 'worker', title: String(body.title || ''), birth_date: String(body.birth_date || ''),
-        phone: String(body.phone || ''), employment_type: body.employment_type || 'kadrolu',
-        badge_color: body.badge_color || '#059669', pin: String(body.password || '1234'), active: true, created_at: nowStr()
+        id: db.nextIds.user++, tc_no: tc, full_name,
+        role: body.role || 'worker', title: String(body.title || '').trim() || 'Taş Ocağı — Saha Personeli',
+        birth_date: String(body.birth_date || ''), phone: String(body.phone || ''),
+        employment_type: body.employment_type || 'kadrolu',
+        badge_color: body.badge_color || '#059669', pin, active: true, created_at: nowStr()
       };
       db.users.push(nu);
+      addLog(db, me, 'PERSONEL_EKLE', { target_user_id: nu.id, target_user_name: nu.full_name, after_value: `${nu.full_name} [${ROLE_LABELS[nu.role]}]`, detail: 'Yeni personel kadroya eklendi.' });
       saveDb(db);
       return jsonResp({ ok: true, id: nu.id }, 201);
     }
