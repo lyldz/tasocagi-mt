@@ -175,7 +175,8 @@
   }
 
   function initials(name) {
-    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    const clean = String(name || '').replace(/\([^)]*\)/g, '').trim();
+    const parts = clean.split(/\s+/).filter(Boolean);
     if (!parts.length) return '?';
     if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
     return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
@@ -1321,10 +1322,10 @@
           const badgeTxt = net > 0 ? `+${fmtHours(net)} sa` : (net < 0 ? `${fmtHours(net)} sa` : '0 sa');
           return `
             <div class="monthly-table-row" data-uid="${r.user_id}">
-              <div style="min-width:0;">
-                <div class="worker-card-name" style="font-size:14.5px;">${esc(r.full_name)} ${renderEmpDot(r)}</div>
+              <div style="min-width:0;overflow:hidden;">
+                <div class="worker-card-name" style="font-size:13.5px;"><span class="name-text">${esc(r.full_name)}</span>${renderEmpDot(r)}</div>
               </div>
-              <span class="tabular" style="text-align:center;font-size:13.5px;font-weight:700;color:var(--ink-secondary);">${r.days_worked} gün</span>
+              <span class="tabular" style="text-align:center;font-size:13px;font-weight:700;color:var(--ink-secondary);">${r.days_worked} gün</span>
               <span style="text-align:right;"><span class="ot-badge tabular ${badgeCls}">${badgeTxt}</span></span>
               <span class="chevron" style="text-align:right;">›</span>
             </div>
@@ -1978,9 +1979,10 @@
         ? `${fmtHours(netOt)} sa`
         : `0 sa • 0 ₺`;
 
+    const cleanWorkerName = String(state.user.full_name || '').replace(/\([^)]*\)/g, '').trim() || state.user.full_name;
     renderHeader(
-      state.user.full_name,
-      '',
+      cleanWorkerName,
+      state.user.role_label || 'Personel',
       `<span class="summary-pill-amber tabular">${esc(pillSummary)}</span>`
     );
 
@@ -2372,6 +2374,12 @@
   }
 
   async function openUpdaterSheet() {
+    if (window.AndroidBridge && typeof window.AndroidBridge.checkUpdate === 'function') {
+      closeSheet();
+      showToast('Güncellemeler kontrol ediliyor...', '');
+      window.AndroidBridge.checkUpdate();
+      return;
+    }
     openSheet(`
       <div class="sheet-header">
         <div>

@@ -74,29 +74,35 @@ object AppUpdater {
           }
         }
 
-        val info = ReleaseInfo(tag.removePrefix("v").removePrefix("V"), notes, apkUrl)
+        val cleanNotes = notes
+          .replace("**", "")
+          .replace("`", "")
+          .replace(Regex("(?m)^#+\\s*"), "")
+          .trim()
+          .take(450)
+        val info = ReleaseInfo(tag.removePrefix("v").removePrefix("V"), cleanNotes, apkUrl)
         activity.runOnUiThread {
           if (isNewerVersion(info.version, BuildConfig.VERSION_NAME) && !info.apkUrl.isNullOrBlank()) {
             AlertDialog.Builder(activity)
-              .setTitle("Yeni Güncelleme Mevcut (v${info.version})")
-              .setMessage("Mevcut sürüm: v${BuildConfig.VERSION_NAME}\n\n${info.notes}")
+              .setTitle("Yeni Güncelleme: v${info.version}")
+              .setMessage("Mevcut sürüm: v${BuildConfig.VERSION_NAME}\nYeni sürüm: v${info.version}\n\n${info.notes}")
               .setPositiveButton("İndir ve Kur") { _, _ ->
                 downloadAndInstallApk(activity, info.apkUrl, info.version)
               }
-              .setNegativeButton("Sonra", null)
+              .setNegativeButton("Daha Sonra", null)
               .show()
           } else if (!silentIfUpToDate) {
-            Toast.makeText(
-              activity,
-              "Uygulamanız güncel (v${BuildConfig.VERSION_NAME}).",
-              Toast.LENGTH_SHORT
-            ).show()
+            AlertDialog.Builder(activity)
+              .setTitle("Uygulamanız Güncel")
+              .setMessage("En son sürümü kullanıyorsunuz (v${BuildConfig.VERSION_NAME}).")
+              .setPositiveButton("Tamam", null)
+              .show()
           }
         }
       } catch (_: Exception) {
         if (!silentIfUpToDate) {
           activity.runOnUiThread {
-            Toast.makeText(activity, "Güncelleme kontrolü yapılamadı.", Toast.LENGTH_SHORT).show()
+            Toast.makeText(activity, "Güncelleme kontrolü yapılamadı. İnternet bağlantınızı kontrol edin.", Toast.LENGTH_SHORT).show()
           }
         }
       }
@@ -104,7 +110,13 @@ object AppUpdater {
   }
 
   private fun downloadAndInstallApk(activity: Activity, apkUrl: String, version: String) {
-    Toast.makeText(activity, "v$version indiriliyor...", Toast.LENGTH_SHORT).show()
+    val progressDialog = AlertDialog.Builder(activity)
+      .setTitle("Güncelleme İndiriliyor")
+      .setMessage("Taş Ocağı Takip v$version indiriliyor, lütfen bekleyin...")
+      .setCancelable(false)
+      .create()
+    progressDialog.show()
+
     Thread {
       try {
         val outFile = File(activity.cacheDir, "tasocagi-mt-v$version.apk")
@@ -128,10 +140,14 @@ object AppUpdater {
           addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
           addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
-        activity.runOnUiThread { activity.startActivity(intent) }
+        activity.runOnUiThread {
+          progressDialog.dismiss()
+          activity.startActivity(intent)
+        }
       } catch (_: Exception) {
         activity.runOnUiThread {
-          Toast.makeText(activity, "APK indirilemedi.", Toast.LENGTH_LONG).show()
+          progressDialog.dismiss()
+          Toast.makeText(activity, "APK indirilemedi. Tekrar deneyin.", Toast.LENGTH_LONG).show()
         }
       }
     }.start()
