@@ -489,12 +489,12 @@
     nav.className = 'bottom-nav no-print';
     if (state.user.role === 'worker') {
       nav.innerHTML = `
-        <button type="button" class="bnav-item ${state.tab === 'home' ? 'active' : ''}" data-tab="home">
-          ${ICONS.home}
+        <button type="button" class="bnav-item tab-home ${state.tab === 'home' ? 'active' : ''}" data-tab="home">
+          <span class="bnav-icon">${ICONS.home}</span>
           <span>Takvimim</span>
         </button>
-        <button type="button" class="bnav-item ${state.tab === 'claims' ? 'active' : ''}" data-tab="claims">
-          ${ICONS.claims}
+        <button type="button" class="bnav-item tab-claims ${state.tab === 'claims' ? 'active' : ''}" data-tab="claims">
+          <span class="bnav-icon">${ICONS.claims}</span>
           <span>Taleplerim</span>
           ${state.pendingCount > 0 ? `<span class="bnav-badge">${state.pendingCount}</span>` : ''}
         </button>
@@ -507,8 +507,8 @@
         { id: 'manage', label: 'Ayarlar', icon: ICONS.manage }
       ];
       nav.innerHTML = items.map((it) => `
-        <button type="button" class="bnav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
-          ${it.icon}
+        <button type="button" class="bnav-item tab-${it.id} ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
+          <span class="bnav-icon">${it.icon}</span>
           <span>${it.label}</span>
           ${it.badge > 0 ? `<span class="bnav-badge">${it.badge}</span>` : ''}
         </button>

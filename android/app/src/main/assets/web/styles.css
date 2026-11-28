@@ -291,7 +291,7 @@ button, input, select, textarea {
 .avatar-btn:active { transform: scale(0.96); }
 
 .app-main {
-  padding: 14px 16px 104px;
+  padding: 14px 16px 124px;
 }
 
 .app-main.has-sticky-cta {
@@ -325,14 +325,16 @@ button, input, select, textarea {
   bottom: 0;
   width: 100%;
   max-width: 640px;
-  height: 66px;
-  background: var(--surface);
-  border-top: 1px solid var(--border);
+  height: auto;
+  min-height: 74px;
+  background: #FFFFFF;
+  border-top: 1.5px solid var(--border);
+  box-shadow: 0 -4px 18px rgba(15, 23, 42, 0.08);
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 6px 10px calc(6px + env(safe-area-inset-bottom, 0px));
-  z-index: 40;
+  padding: 10px 8px calc(12px + env(safe-area-inset-bottom, 0px));
+  z-index: 50;
 }
 
 .bnav-item {
@@ -342,32 +344,60 @@ button, input, select, textarea {
   flex-direction: column;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  gap: 4px;
   border: none;
   background: transparent;
-  color: var(--muted);
+  color: var(--ink-secondary);
   font-size: 11.5px;
-  font-weight: 600;
+  font-weight: 700;
   cursor: pointer;
-  padding: 4px 2px;
+  padding: 2px;
   border-radius: 10px;
 }
 
-.bnav-item svg {
-  width: 22px;
-  height: 22px;
-  stroke-width: 2;
+.bnav-icon {
+  width: 38px;
+  height: 30px;
+  border-radius: 10px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  transition: transform 0.12s ease, background-color 0.12s ease;
 }
 
-.bnav-item.active {
-  color: var(--navy);
-  font-weight: 800;
+.bnav-item svg {
+  width: 20px;
+  height: 20px;
+  stroke-width: 2.2;
 }
+
+/* Color-coded bottom nav icons */
+.bnav-item.tab-today .bnav-icon,
+.bnav-item.tab-home .bnav-icon { background: #E0F2FE; color: #0284C7; }
+.bnav-item.tab-today.active .bnav-icon,
+.bnav-item.tab-home.active .bnav-icon { background: #0284C7; color: #FFFFFF; }
+.bnav-item.tab-today.active,
+.bnav-item.tab-home.active { color: #0284C7; font-weight: 800; }
+
+.bnav-item.tab-approvals .bnav-icon { background: #D1FAE5; color: #059669; }
+.bnav-item.tab-approvals.active .bnav-icon { background: #059669; color: #FFFFFF; }
+.bnav-item.tab-approvals.active { color: #059669; font-weight: 800; }
+
+.bnav-item.tab-puantaj .bnav-icon,
+.bnav-item.tab-claims .bnav-icon { background: #FEF3C7; color: #D97706; }
+.bnav-item.tab-puantaj.active .bnav-icon,
+.bnav-item.tab-claims.active .bnav-icon { background: #D97706; color: #FFFFFF; }
+.bnav-item.tab-puantaj.active,
+.bnav-item.tab-claims.active { color: #B45309; font-weight: 800; }
+
+.bnav-item.tab-manage .bnav-icon { background: #EEF2FF; color: #4F46E5; }
+.bnav-item.tab-manage.active .bnav-icon { background: #4F46E5; color: #FFFFFF; }
+.bnav-item.tab-manage.active { color: #4F46E5; font-weight: 800; }
 
 .bnav-badge {
   position: absolute;
-  top: 0;
-  right: calc(50% - 20px);
+  top: -2px;
+  right: calc(50% - 24px);
   min-width: 18px;
   height: 18px;
   padding: 0 5px;
@@ -379,6 +409,7 @@ button, input, select, textarea {
   display: inline-flex;
   align-items: center;
   justify-content: center;
+  box-shadow: 0 0 0 2px #FFFFFF;
 }
 
 .bnav-worker {

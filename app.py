@@ -31,7 +31,7 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "2.2.1"
+APP_VERSION = "2.2.2"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 

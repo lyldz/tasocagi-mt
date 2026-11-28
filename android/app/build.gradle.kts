@@ -10,8 +10,8 @@ android {
     applicationId = "tr.bel.ilgin.tasocagi"
     minSdk = 24
     targetSdk = 35
-    versionCode = 221
-    versionName = "2.2.1"
+    versionCode = 222
+    versionName = "2.2.2"
   }
 
   signingConfigs {
