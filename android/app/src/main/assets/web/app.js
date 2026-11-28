@@ -258,6 +258,33 @@
     }
   });
 
+  async function quickLogin(tc_no) {
+    const errEl = document.getElementById('login-error');
+    errEl.classList.add('hidden');
+    try {
+      await api('/api/login', { method: 'POST', body: { tc_no, password: '1234' } });
+      await checkSession();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
+  }
+
+  document.getElementById('btn-quick-admin').addEventListener('click', () => quickLogin('10000000001'));
+  document.getElementById('btn-quick-worker').addEventListener('click', () => quickLogin('10000000003'));
+  document.getElementById('btn-quick-foreman').addEventListener('click', () => quickLogin('10000000002'));
+
+  document.getElementById('btn-quick-switch').addEventListener('click', async () => {
+    const targetTc = state.user?.role === 'worker' ? '10000000001' : '10000000003';
+    try {
+      await api('/api/login', { method: 'POST', body: { tc_no: targetTc, password: '1234' } });
+      showToast(targetTc === '10000000001' ? 'Yönetici paneline geçildi.' : 'Personel ekranına geçildi.', 'success');
+      await checkSession();
+    } catch (err) {
+      showToast(err.message, 'error');
+    }
+  });
+
   document.getElementById('btn-logout').addEventListener('click', async () => {
     await api('/api/logout', { method: 'POST' });
     state.user = null;
@@ -282,7 +309,7 @@
     state.oldestRetainedMonth = me.oldest_retained_month;
     state.pendingCount = me.pending_objections_count || 0;
     state.overtimeRate = me.overtime_rate || state.overtimeRate;
-    state.appVersion = me.app_version || '1.0.0';
+    state.appVersion = me.app_version || '1.2.2';
     state.githubRepo = me.github_repo || 'lyldz/tasocagi-mt';
     if (!state.selectedMonth) state.selectedMonth = state.activeMonth;
     if (!state.selectedDate || !state.selectedDate.startsWith(state.selectedMonth)) {
@@ -296,6 +323,8 @@
     roleEl.textContent = state.user.role_label;
     roleEl.className = `role-tag role-${state.user.role}`;
     document.getElementById('top-version').textContent = state.appVersion;
+    const switchBtn = document.getElementById('btn-quick-switch');
+    switchBtn.textContent = state.user.role === 'worker' ? '→ Yönetici Paneli' : '→ Personel Ekranı';
 
     document.getElementById('login-view').classList.add('hidden');
     document.getElementById('app-view').classList.remove('hidden');
