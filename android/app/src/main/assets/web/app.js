@@ -526,17 +526,55 @@
     });
   }
 
+  function seenKey() {
+    return `tasocagi_seen_res_${state.user?.id || 0}`;
+  }
+
+  function getSeenIds() {
+    try {
+      return new Set(JSON.parse(localStorage.getItem(seenKey()) || '[]'));
+    } catch (_) {
+      return new Set();
+    }
+  }
+
+  function markResolutionsSeen(ids) {
+    const s = getSeenIds();
+    ids.forEach((id) => s.add(Number(id)));
+    try {
+      localStorage.setItem(seenKey(), JSON.stringify([...s]));
+    } catch (_) { /* ignore */ }
+  }
+
+  function getUnreadWorkerResolutions() {
+    if (!state.user || state.user.role !== 'worker') return [];
+    const seen = getSeenIds();
+    return (state.objections || []).filter((o) => o.status !== 'pending' && !seen.has(Number(o.id)));
+  }
+
   async function loadCurrentTab() {
     setStickyCta('');
     const main = document.getElementById('main-content');
     main.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:28px;">Yükleniyor...</div>';
     try {
       if (state.tab === 'home') {
-        state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+        const [shRes, objRes] = await Promise.all([
+          api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`),
+          api('/api/objections')
+        ]);
+        state.shiftData = shRes;
+        state.objections = objRes.objections || [];
+        const unread = getUnreadWorkerResolutions().length;
+        state.pendingCount = unread > 0 ? unread : state.objections.filter((o) => o.status === 'pending').length;
+        renderBottomNav();
         renderWorkerHome();
       } else if (state.tab === 'claims') {
         const res = await api('/api/objections');
         state.objections = res.objections || [];
+        const resolvedIds = state.objections.filter((o) => o.status !== 'pending').map((o) => o.id);
+        if (resolvedIds.length) markResolutionsSeen(resolvedIds);
+        state.pendingCount = state.objections.filter((o) => o.status === 'pending').length;
+        renderBottomNav();
         renderWorkerClaims();
       } else if (state.tab === 'today') {
         state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
@@ -1204,7 +1242,7 @@
     openSheet(`
       <div class="sheet-header">
         <div>
-          <h3 class="sheet-title">${isApprove ? 'Onayla ve İşle' : 'Talebi Reddet'}</h3>
+          <h3 class="sheet-title">${isApprove ? 'Onayla ve İşle' : 'Mesaiyi Reddet'}</h3>
           <div class="sheet-sub">${esc(obj.worker_name)} • ${esc(fmtDateTr(obj.work_date))}</div>
         </div>
         <button type="button" class="sheet-close" id="sh-close">✕</button>
@@ -1222,17 +1260,21 @@
               </select>
             </div>
             <div class="form-group">
-              <label class="form-label">Onaylanan Saat</label>
-              <input type="number" step="0.5" min="0" max="24" id="res-hours" class="input tabular" value="${defHours}" />
+              <label class="form-label">Onaylanan Saat (Zorunlu)</label>
+              <input type="number" step="0.5" min="0.5" max="24" id="res-hours" class="input tabular" value="${defHours}" required />
             </div>
           </div>
-        ` : ''}
+        ` : `
+          <div style="padding:10px 12px;border-radius:10px;background:var(--rose-soft);color:var(--rose-ink);font-size:12.5px;font-weight:700;margin-bottom:12px;">
+            Red gerekçeniz personele bildirim olarak geri düşecektir.
+          </div>
+        `}
         <div class="form-group">
-          <label class="form-label">Karar Açıklaması</label>
-          <textarea id="res-note" class="textarea" placeholder="Örn: Ortak kararla onaylandı." required></textarea>
+          <label class="form-label">${isApprove ? 'Onay Açıklaması' : 'Red Gerekçesi (Zorunlu — en az 5 karakter)'}</label>
+          <textarea id="res-note" class="textarea" minlength="5" placeholder="${isApprove ? 'Örn: Ortak kararla onaylandı.' : 'Örn: Bu tarihte mesai kaydı bulunmuyor, saati kontrol edip tekrar gönderin.'}" required></textarea>
         </div>
         <button type="submit" class="btn ${isApprove ? 'btn-emerald' : 'btn-danger'} btn-block btn-lg">
-          ${isApprove ? 'Onayla ve Takvime İşle' : 'Talebi Reddet'}
+          ${isApprove ? 'Onayla ve Takvime İşle' : 'Reddet ve Personele Bildir'}
         </button>
       </form>
     `);
@@ -1240,6 +1282,11 @@
     document.getElementById('sh-close').onclick = closeSheet;
     document.getElementById('resolve-form').onsubmit = async (e) => {
       e.preventDefault();
+      const note = document.getElementById('res-note').value.trim();
+      if (!isApprove && note.length < 5) {
+        showToast('Red verirken en az 5 karakterlik açıklama girmek zorunludur.', 'error');
+        return;
+      }
       try {
         await api(`/api/objections/${obj.id}/resolve`, {
           method: 'POST',
@@ -1248,11 +1295,11 @@
             apply_shift: isApprove,
             shift_status: isApprove ? document.getElementById('res-status').value : undefined,
             shift_overtime_hours: isApprove ? document.getElementById('res-hours').value : undefined,
-            resolution_note: document.getElementById('res-note').value.trim()
+            resolution_note: note
           }
         });
         closeSheet();
-        showToast(isApprove ? 'Onaylandı ve mesai işlendi.' : 'Talep reddedildi.', 'success');
+        showToast(isApprove ? 'Onaylandı ve personele bildirildi.' : 'Reddedildi ve personele bildirim gönderildi.', 'success');
         await refreshPendingCount();
         await loadCurrentTab();
       } catch (err) {
@@ -2015,8 +2062,32 @@
       `;
     }
 
+    const unreadAlerts = getUnreadWorkerResolutions();
+    const alertsHtml = unreadAlerts.map((o) => {
+      const isRej = o.status === 'rejected';
+      return `
+        <div class="obj-card ${esc(o.status)}" style="margin-bottom:12px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+            <strong style="font-size:14px;color:${isRej ? 'var(--rose-ink)' : 'var(--emerald-ink)'};">
+              ${isRej ? 'Mesai Talebiniz Reddedildi' : 'Mesai Talebiniz Onaylandı'}
+            </strong>
+            <span class="tabular" style="font-size:12px;color:var(--muted);">${esc(fmtDayShortTr(o.work_date))} ${o.requested_hours ? `(+${fmtHours(o.requested_hours)} sa)` : ''}</span>
+          </div>
+          <div style="margin-top:6px;font-size:13.5px;color:var(--ink);">
+            <strong>${esc(o.resolved_by_name || 'Yönetici')}:</strong> ${esc(o.resolution_note || (isRej ? 'Reddedildi.' : 'Onaylandı.'))}
+          </div>
+          <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;">
+            ${isRej ? `<button type="button" class="btn btn-amber btn-sm btn-alert-resubmit" data-id="${o.id}" data-date="${esc(o.work_date)}" data-hr="${o.requested_hours || 2}">Düzeltip Tekrar Gönder</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-sm btn-alert-seen" data-id="${o.id}">Gördüm</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
     const main = document.getElementById('main-content');
     main.innerHTML = `
+      ${alertsHtml}
+
       <section class="card" style="padding:14px 12px;">
         <div class="mini-cal-head">
           <button type="button" class="mini-cal-arrow" id="w-prev-mo">‹</button>
@@ -2028,10 +2099,27 @@
       </section>
 
       <div style="text-align:center;font-size:12.5px;color:var(--muted);padding:4px 8px;">
-        <div><strong>Mesai eklemek</strong> veya detayı görmek için takvimden bir güne dokunun.</div>
+        <div><strong>Mesai eklemek</strong> veya <strong>düzeltme göndermek</strong> için takvimden bir güne dokunun.</div>
         <div class="tabular" style="margin-top:4px;">${s.days_worked} gün çalışıldı • ${fmtTL(rate.hourly_rate)}/saat</div>
       </div>
     `;
+
+    document.querySelectorAll('.btn-alert-seen').forEach((btn) => {
+      btn.onclick = () => {
+        markResolutionsSeen([Number(btn.dataset.id)]);
+        const unread = getUnreadWorkerResolutions().length;
+        state.pendingCount = unread > 0 ? unread : state.objections.filter((o) => o.status === 'pending').length;
+        renderBottomNav();
+        renderWorkerHome();
+      };
+    });
+
+    document.querySelectorAll('.btn-alert-resubmit').forEach((btn) => {
+      btn.onclick = () => {
+        markResolutionsSeen([Number(btn.dataset.id)]);
+        openWorkerClaimSheet(btn.dataset.date, 'missing_overtime', Number(btn.dataset.hr || 2));
+      };
+    });
 
     document.getElementById('w-prev-mo').onclick = async () => {
       state.selectedMonth = shiftMonth(state.selectedMonth, -1);
@@ -2081,15 +2169,17 @@
       ` : ''}
 
       ${closed ? `
-        <div class="alert-error">Bu ay kesildiği için mesai ekleme veya itiraz yapılamaz.</div>
+        <div class="alert-error">Bu ay kesildiği için mesai ekleme veya düzeltme yapılamaz.</div>
       ` : `
         <form id="quick-worker-claim">
           <div class="form-group">
-            <div class="hour-grid-4">
+            <label class="form-label">Mesai Saati (Zorunlu)</label>
+            <div class="hour-grid-4" style="margin-bottom:8px;">
               ${[1, 2, 3, 4].map((h) => `
                 <button type="button" class="hour-tile qw-hr-tile tabular ${h === selHours ? 'active' : ''}" data-hr="${h}">+${h} sa</button>
               `).join('')}
             </div>
+            <input type="number" step="0.5" min="0.5" max="24" id="qw-hours" class="input tabular" value="${selHours}" required />
           </div>
 
           <div class="switch-row" style="margin:10px 0 12px;padding:10px 0;">
@@ -2101,13 +2191,14 @@
           </div>
 
           <div class="form-group">
-            <input type="text" id="qw-reason" class="input" placeholder="Kısa açıklama (yapılan iş)..." required />
+            <label class="form-label">Açıklama (Zorunlu — en az 5 karakter)</label>
+            <input type="text" id="qw-reason" class="input" minlength="5" placeholder="Yapılan işi yazınız..." required />
           </div>
 
           <button type="submit" class="btn btn-primary btn-block btn-lg">Onaya Gönder</button>
 
           <div style="text-align:center;margin-top:8px;">
-            <button type="button" class="link-btn" id="qw-other-obj">Farklı saat veya itiraz türü seç</button>
+            <button type="button" class="link-btn" id="qw-other-obj">Gün & Saat Düzeltme / İtiraz Gönder</button>
           </div>
         </form>
       `}
@@ -2121,15 +2212,26 @@
         document.querySelectorAll('.qw-hr-tile').forEach((t) => t.classList.remove('active'));
         tile.classList.add('active');
         selHours = Number(tile.dataset.hr);
+        document.getElementById('qw-hours').value = selHours;
       };
     });
 
     document.getElementById('qw-other-obj').onclick = () => {
-      openWorkerClaimSheet(workDate, 'missing_overtime');
+      openWorkerClaimSheet(workDate, 'missing_overtime', Number(document.getElementById('qw-hours').value || 2));
     };
 
     document.getElementById('quick-worker-claim').onsubmit = async (e) => {
       e.preventDefault();
+      const hrs = Number(document.getElementById('qw-hours').value);
+      const reason = document.getElementById('qw-reason').value.trim();
+      if (!hrs || hrs <= 0 || hrs > 24) {
+        showToast('Mesai saati girmek zorunludur (0,5 – 24 saat).', 'error');
+        return;
+      }
+      if (reason.length < 5) {
+        showToast('Açıklama girmek zorunludur (en az 5 karakter).', 'error');
+        return;
+      }
       try {
         const isHol = document.getElementById('qw-holiday').checked;
         await api('/api/objections', {
@@ -2138,13 +2240,13 @@
             work_date: workDate,
             objection_type: 'overtime_claim',
             requested_status: isHol ? 'holiday_work' : 'overtime',
-            requested_hours: selHours,
-            reason: document.getElementById('qw-reason').value.trim()
+            requested_hours: hrs,
+            reason
           }
         });
         closeSheet();
         showToast('Mesai bildiriminiz Yönetici ve Çavuş onayına gönderildi.', 'success');
-        await refreshPendingCount();
+        await loadCurrentTab();
       } catch (err) {
         showToast(err.message, 'error');
       }
@@ -2153,52 +2255,65 @@
 
   function renderWorkerClaims() {
     const items = state.objections || [];
-    renderHeader('Taleplerim', 'Mesai bildirimleri ve itirazlar');
+    renderHeader('Taleplerim', 'Onay, red ve düzeltme geçmişiniz');
 
     const main = document.getElementById('main-content');
     main.innerHTML = items.length === 0
-      ? '<div class="card" style="text-align:center;color:var(--muted);padding:32px 16px;">Henüz gönderilmiş mesai bildirimi veya itirazınız yok.</div>'
-      : items.map((o) => renderApprovalCard(o, false)).join('');
+      ? '<div class="card" style="text-align:center;color:var(--muted);padding:32px 16px;">Henüz gönderilmiş mesai bildirimi veya düzeltme talebiniz yok.</div>'
+      : items.map((o) => `
+          ${renderApprovalCard(o, false)}
+          ${o.status === 'rejected' ? `
+            <div style="margin:-4px 0 12px;text-align:right;">
+              <button type="button" class="btn btn-amber btn-sm btn-claim-resubmit" data-date="${esc(o.work_date)}" data-hr="${o.requested_hours || 2}">
+                Düzeltip Tekrar Gönder
+              </button>
+            </div>
+          ` : ''}
+        `).join('');
+
+    document.querySelectorAll('.btn-claim-resubmit').forEach((btn) => {
+      btn.onclick = () => openWorkerClaimSheet(btn.dataset.date, 'missing_overtime', Number(btn.dataset.hr || 2));
+    });
   }
 
-  function openWorkerClaimSheet(workDate, defaultType = 'overtime_claim') {
+  function openWorkerClaimSheet(workDate, defaultType = 'overtime_claim', defaultHours = 2) {
     const isClaim = defaultType === 'overtime_claim';
-    let selHours = 2;
+    const selHours = defaultHours || 2;
 
     openSheet(`
       <div class="sheet-header">
         <div>
-          <h3 class="sheet-title">${isClaim ? 'Mesai Bildir' : 'Güne İtiraz Et'}</h3>
-          <div class="sheet-sub">Yönetici ve Çavuş onayına gönderilir</div>
+          <h3 class="sheet-title">${isClaim ? 'Mesai Bildir' : 'Mesai Düzeltme / İtiraz'}</h3>
+          <div class="sheet-sub">Gün, saat ve açıklama girmek zorunludur</div>
         </div>
         <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
       <form id="claim-form">
         <div class="form-row-2">
           <div class="form-group">
-            <label class="form-label">Tarih</label>
+            <label class="form-label">Gün / Tarih (Zorunlu)</label>
             <input type="date" id="cl-date" class="input" value="${esc(workDate)}" required />
           </div>
           <div class="form-group">
             <label class="form-label">İşlem Türü</label>
             <select id="cl-type" class="select">
               <option value="overtime_claim" ${defaultType === 'overtime_claim' ? 'selected' : ''}>Mesai Bildirimi</option>
-              <option value="missing_overtime" ${defaultType === 'missing_overtime' ? 'selected' : ''}>Eksik Mesai İtirazı</option>
+              <option value="missing_overtime" ${defaultType === 'missing_overtime' ? 'selected' : ''}>Mesai Düzeltme</option>
               <option value="wrong_shortage" ${defaultType === 'wrong_shortage' ? 'selected' : ''}>Hatalı Eksik Mesai</option>
               <option value="marked_absent" ${defaultType === 'marked_absent' ? 'selected' : ''}>Yok Yazılmışım</option>
-              <option value="other">Diğer</option>
+              <option value="other">Diğer İtiraz</option>
             </select>
           </div>
         </div>
 
         <div class="form-group">
-          <label class="form-label">Ekstra Saat</label>
+          <label class="form-label">Mesai Saati (Zorunlu)</label>
           <div class="hour-grid" style="margin-bottom:8px;">
             ${[1, 2, 3, 4, 8].map((h) => `
               <button type="button" class="hour-tile cl-hr-tile tabular ${h === selHours ? 'active' : ''}" data-hr="${h}">+${h} sa</button>
             `).join('')}
           </div>
-          <input type="number" step="0.5" min="0" max="24" id="cl-hours" class="input tabular" value="2" />
+          <input type="number" step="0.5" min="0.5" max="24" id="cl-hours" class="input tabular" value="${selHours}" required />
         </div>
 
         <div class="switch-row">
@@ -2213,8 +2328,8 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Kısa Açıklama</label>
-          <textarea id="cl-reason" class="textarea" placeholder="Örn: Konkasör arızası nedeniyle 20:00'ye kadar çalışıldı" required></textarea>
+          <label class="form-label">Açıklama (Zorunlu — en az 5 karakter)</label>
+          <textarea id="cl-reason" class="textarea" minlength="5" placeholder="Örn: Konkasör arızası nedeniyle 20:00'ye kadar çalışıldı" required></textarea>
         </div>
         <button type="submit" class="btn btn-amber btn-block btn-lg">Onaya Gönder</button>
       </form>
@@ -2231,22 +2346,36 @@
 
     document.getElementById('claim-form').onsubmit = async (e) => {
       e.preventDefault();
+      const dt = document.getElementById('cl-date').value;
+      const hrs = Number(document.getElementById('cl-hours').value);
+      const reason = document.getElementById('cl-reason').value.trim();
+      if (!dt) {
+        showToast('Gün (tarih) seçmek zorunludur.', 'error');
+        return;
+      }
+      if (!hrs || hrs <= 0 || hrs > 24) {
+        showToast('Mesai saati girmek zorunludur (0,5 – 24 saat).', 'error');
+        return;
+      }
+      if (reason.length < 5) {
+        showToast('Açıklama girmek zorunludur (en az 5 karakter).', 'error');
+        return;
+      }
       try {
         const isHol = document.getElementById('cl-holiday').checked;
         await api('/api/objections', {
           method: 'POST',
           body: {
-            work_date: document.getElementById('cl-date').value,
+            work_date: dt,
             objection_type: document.getElementById('cl-type').value,
             requested_status: isHol ? 'holiday_work' : 'overtime',
-            requested_hours: document.getElementById('cl-hours').value,
-            reason: document.getElementById('cl-reason').value.trim()
+            requested_hours: hrs,
+            reason
           }
         });
         closeSheet();
-        showToast('Bildiriminiz onaya gönderildi.', 'success');
-        await refreshPendingCount();
-        if (state.tab === 'claims') await loadCurrentTab();
+        showToast('Düzeltme / mesai talebiniz onaya gönderildi.', 'success');
+        await loadCurrentTab();
       } catch (err) {
         showToast(err.message, 'error');
       }

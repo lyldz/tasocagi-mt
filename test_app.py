@@ -197,7 +197,69 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "2.2.3")
+        self.assertEqual(r.get_json()["version"], "2.3.0")
+
+    def test_rejection_requires_reason_and_claim_requires_hours_and_reason(self):
+        self.login("20000000101")
+        # 0 hours should fail
+        r0 = self.client.post(
+            "/api/objections",
+            json={
+                "work_date": "2026-11-26",
+                "objection_type": "overtime_claim",
+                "requested_status": "overtime",
+                "requested_hours": 0,
+                "reason": "Akşam çalışma açıklaması",
+            },
+        )
+        self.assertEqual(r0.status_code, 400)
+        # Empty reason should fail
+        r1 = self.client.post(
+            "/api/objections",
+            json={
+                "work_date": "2026-11-26",
+                "objection_type": "overtime_claim",
+                "requested_status": "overtime",
+                "requested_hours": 2,
+                "reason": "ok",
+            },
+        )
+        self.assertEqual(r1.status_code, 400)
+        # Valid claim succeeds
+        r2 = self.client.post(
+            "/api/objections",
+            json={
+                "work_date": "2026-11-26",
+                "objection_type": "overtime_claim",
+                "requested_status": "overtime",
+                "requested_hours": 2,
+                "reason": "Kırıcı bakımı için 2 saat fazla kaldım",
+            },
+        )
+        self.assertEqual(r2.status_code, 201)
+        oid = r2.get_json()["id"]
+
+        # Manager rejecting without reason fails
+        self.login("10000000001")
+        r3 = self.client.post(
+            f"/api/objections/{oid}/resolve",
+            json={"decision": "rejected", "resolution_note": ""},
+        )
+        self.assertEqual(r3.status_code, 400)
+
+        # Manager rejecting WITH reason succeeds
+        r4 = self.client.post(
+            f"/api/objections/{oid}/resolve",
+            json={"decision": "rejected", "resolution_note": "O gün 17:00'de çıkış yapılmış görünüyor."},
+        )
+        self.assertEqual(r4.status_code, 200)
+
+        # Worker sees rejection feedback immediately
+        self.login("20000000101")
+        objs = self.client.get("/api/objections").get_json()["objections"]
+        mine = next(x for x in objs if x["id"] == oid)
+        self.assertEqual(mine["status"], "rejected")
+        self.assertIn("17:00", mine["resolution_note"])
 
 
 if __name__ == "__main__":

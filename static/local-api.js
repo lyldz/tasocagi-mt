@@ -10,7 +10,7 @@
 
   const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
   const SESSION_KEY = 'tasocagi_mt_local_session_v121';
-  const APP_VERSION = '2.2.3';
+  const APP_VERSION = '2.3.0';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
@@ -437,7 +437,19 @@
     }
 
     if (path === '/api/objections' && method === 'POST') {
-      const wd = String(body.work_date || '');
+      const wd = String(body.work_date || '').trim();
+      const reason = String(body.reason || '').trim();
+      const reqStatus = String(body.requested_status || 'overtime').trim();
+      const reqHours = body.requested_hours != null && body.requested_hours !== '' ? Number(body.requested_hours) : null;
+      if (!/^\d{4}-\d{2}-\d{2}$/.test(wd)) {
+        return jsonResp({ error: 'Geçerli bir gün (tarih) seçmek zorunludur.' }, 400);
+      }
+      if (reason.length < 5) {
+        return jsonResp({ error: 'Açıklama girmek zorunludur (en az 5 karakter).' }, 400);
+      }
+      if (reqStatus !== 'normal' && (reqHours == null || Number.isNaN(reqHours) || reqHours <= 0 || reqHours > 24)) {
+        return jsonResp({ error: 'Mesai saati girmek zorunludur (0,5 ile 24 saat arası).' }, 400);
+      }
       const mk = monthKeyFromIso(wd);
       if (db.closures[mk]?.status === 'closed') {
         return jsonResp({ error: 'Bu ay kesildiği için bildirim veya itiraz yapılamaz.' }, 400);
@@ -445,9 +457,9 @@
       const o = {
         id: db.nextIds.obj++, user_id: me.id, work_date: wd, month_key: mk,
         objection_type: body.objection_type || 'overtime_claim',
-        requested_status: body.requested_status || 'overtime',
-        requested_hours: body.requested_hours != null ? Number(body.requested_hours) : null,
-        reason: String(body.reason || ''), status: 'pending',
+        requested_status: reqStatus,
+        requested_hours: reqHours,
+        reason, status: 'pending',
         admin_note: '', foreman_note: '', resolution_note: '', resolved_by: null, created_at: nowStr(), resolved_at: null
       };
       db.objections.unshift(o);
@@ -471,8 +483,12 @@
       if (me.role === 'worker') return jsonResp({ error: 'Yetkiniz yok.' }, 403);
       const o = db.objections.find((x) => x.id === Number(resMatch[1]));
       if (!o) return jsonResp({ error: 'Bulunamadı.' }, 404);
+      const resNote = String(body.resolution_note || '').trim();
+      if (body.decision === 'rejected' && resNote.length < 5) {
+        return jsonResp({ error: 'Red verirken açıklama girmek zorunludur (en az 5 karakter).' }, 400);
+      }
       o.status = body.decision;
-      o.resolution_note = String(body.resolution_note || '');
+      o.resolution_note = resNote;
       o.resolved_by = me.id;
       o.resolved_at = nowStr();
       if (body.decision === 'approved' && body.apply_shift) {

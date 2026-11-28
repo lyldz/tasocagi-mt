@@ -31,7 +31,7 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "2.2.3"
+APP_VERSION = "2.3.0"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
@@ -876,8 +876,8 @@ def api_create_objection(user):
         return jsonify({"error": "Geçerli bir tarih seçiniz."}), 400
     if objection_type not in ("overtime_claim", "missing_overtime", "wrong_shortage", "marked_absent", "other"):
         return jsonify({"error": "Geçersiz bildirim/itiraz türü."}), 400
-    if len(reason) < 3:
-        return jsonify({"error": "Lütfen kısa bir açıklama yazınız (en az 3 karakter)."}), 400
+    if len(reason) < 5:
+        return jsonify({"error": "Açıklama girmek zorunludur (en az 5 karakter)."}), 400
 
     requested_hours = None
     if requested_hours_raw not in (None, ""):
@@ -885,6 +885,9 @@ def api_create_objection(user):
             requested_hours = round(float(requested_hours_raw), 2)
         except (ValueError, TypeError):
             return jsonify({"error": "Talep edilen saat sayısal olmalıdır."}), 400
+    if requested_status != "normal":
+        if requested_hours is None or requested_hours <= 0 or requested_hours > 24:
+            return jsonify({"error": "Mesai saati girmek zorunludur (0,5 ile 24 saat arası)."}), 400
 
     month_key = month_key_from_date(parsed_date)
     conn = get_conn()
@@ -984,6 +987,8 @@ def api_resolve_objection(user, obj_id: int):
 
     if decision not in ("approved", "rejected"):
         return jsonify({"error": "Karar 'approved' veya 'rejected' olmalıdır."}), 400
+    if decision == "rejected" and len(resolution_note) < 5:
+        return jsonify({"error": "Red verirken açıklama girmek zorunludur (en az 5 karakter)."}), 400
 
     conn = get_conn()
     try:
