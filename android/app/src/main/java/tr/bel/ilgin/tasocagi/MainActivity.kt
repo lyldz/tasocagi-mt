@@ -48,6 +48,65 @@ class MainActivity : AppCompatActivity() {
         AppUpdater.checkForUpdate(this@MainActivity, silentIfUpToDate = false)
       }
     }
+
+    @JavascriptInterface
+    fun shareText(text: String, preferWhatsApp: Boolean) {
+      runOnUiThread {
+        if (preferWhatsApp) {
+          val waPackages = listOf("com.whatsapp", "com.whatsapp.w4b")
+          for (pkg in waPackages) {
+            try {
+              val intent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                setPackage(pkg)
+                putExtra(Intent.EXTRA_TEXT, text)
+              }
+              startActivity(intent)
+              return@runOnUiThread
+            } catch (_: Exception) {
+              // Try next WhatsApp package or chooser
+            }
+          }
+        }
+        try {
+          val intent = Intent(Intent.ACTION_SEND).apply {
+            type = "text/plain"
+            putExtra(Intent.EXTRA_TEXT, text)
+          }
+          startActivity(Intent.createChooser(intent, "WhatsApp veya uygulama ile paylaş"))
+        } catch (_: Exception) {
+          Toast.makeText(this@MainActivity, "Paylaşım uygulaması açılamadı.", Toast.LENGTH_SHORT).show()
+        }
+      }
+    }
+
+    @JavascriptInterface
+    fun shareFileContent(fileName: String, mimeType: String, contentText: String, summaryText: String) {
+      Thread {
+        try {
+          val safeName = fileName.replace(Regex("[^a-zA-Z0-9._-]"), "_")
+          val outFile = File(cacheDir, safeName)
+          outFile.writeText(contentText, Charsets.UTF_8)
+          val uri = FileProvider.getUriForFile(this@MainActivity, "$packageName.fileprovider", outFile)
+          val shareIntent = Intent(Intent.ACTION_SEND).apply {
+            type = mimeType.ifBlank { "*/*" }
+            putExtra(Intent.EXTRA_STREAM, uri)
+            putExtra(Intent.EXTRA_SUBJECT, safeName)
+            if (summaryText.isNotBlank()) {
+              putExtra(Intent.EXTRA_TEXT, summaryText)
+            }
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+          }
+          runOnUiThread {
+            startActivity(Intent.createChooser(shareIntent, "WhatsApp veya uygulama ile paylaş"))
+          }
+        } catch (_: Exception) {
+          runOnUiThread {
+            Toast.makeText(this@MainActivity, "Dosya paylaşılamadı.", Toast.LENGTH_SHORT).show()
+          }
+        }
+      }.start()
+    }
   }
 
   @SuppressLint("SetJavaScriptEnabled")

@@ -54,15 +54,15 @@
   const ICONS = {
     today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
     approvals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
-    puantaj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>',
+    puantaj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>',
     manage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
-    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
     claims: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
   };
 
   const state = {
     user: null,
-    appVersion: '2.0.0',
+    appVersion: '2.1.0',
     githubRepo: 'lyldz/tasocagi-mt',
     today: '',
     activeMonth: '',
@@ -419,31 +419,25 @@
 
   function renderBottomNav() {
     const nav = document.getElementById('bottom-nav');
+    nav.className = 'bottom-nav no-print';
     if (state.user.role === 'worker') {
-      nav.className = 'bottom-nav bnav-worker no-print';
       nav.innerHTML = `
         <button type="button" class="bnav-item ${state.tab === 'home' ? 'active' : ''}" data-tab="home">
           ${ICONS.home}
-          <span>Özetim</span>
+          <span>Takvimim</span>
         </button>
         <button type="button" class="bnav-item ${state.tab === 'claims' ? 'active' : ''}" data-tab="claims">
           ${ICONS.claims}
           <span>Taleplerim</span>
           ${state.pendingCount > 0 ? `<span class="bnav-badge">${state.pendingCount}</span>` : ''}
         </button>
-        <button type="button" class="bnav-fab" id="btn-worker-fab">+ Mesai Bildir</button>
       `;
-      document.getElementById('btn-worker-fab').onclick = () => {
-        const defaultDate = state.today.startsWith(state.selectedMonth) ? state.today : state.selectedDate;
-        openWorkerClaimSheet(defaultDate, 'overtime_claim');
-      };
     } else {
-      nav.className = 'bottom-nav no-print';
       const items = [
-        { id: 'today', label: 'Bugün', icon: ICONS.today },
+        { id: 'today', label: 'Takvim', icon: ICONS.today },
         { id: 'approvals', label: 'Onaylar', icon: ICONS.approvals, badge: state.pendingCount },
-        { id: 'puantaj', label: 'Puantaj', icon: ICONS.puantaj },
-        { id: 'manage', label: 'Yönetim', icon: ICONS.manage }
+        { id: 'puantaj', label: 'Aylık Liste', icon: ICONS.puantaj },
+        { id: 'manage', label: 'Ayarlar', icon: ICONS.manage }
       ];
       nav.innerHTML = items.map((it) => `
         <button type="button" class="bnav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
@@ -521,54 +515,67 @@
     });
 
     renderHeader(
-      'Günlük Yoklama',
+      'Taş Ocağı',
       '',
-      `<button type="button" class="month-pill-btn" id="btn-pick-month">${esc(fmtMonthTr(state.selectedMonth))} ▾</button>`
+      `<div class="month-inline-nav">
+        <button type="button" id="m-prev-mo" title="Önceki ay">‹</button>
+        <span>${esc(fmtMonthTr(state.selectedMonth))}</span>
+        <button type="button" id="m-next-mo" title="Sonraki ay">›</button>
+      </div>`
     );
-    document.getElementById('btn-pick-month').onclick = () => openMonthPickerSheet(byDate);
 
-    const weekDays = weekDatesAround(state.selectedDate);
-    const weekHtml = weekDays.map((d) => {
-      const ds = byDate[d.iso] || [];
-      const hasPresent = ds.some((x) => isPresentStatus(x.status));
+    document.getElementById('m-prev-mo').onclick = async () => {
+      state.selectedMonth = shiftMonth(state.selectedMonth, -1);
+      state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+    document.getElementById('m-next-mo').onclick = async () => {
+      state.selectedMonth = shiftMonth(state.selectedMonth, 1);
+      state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+
+    const totalDays = daysInMonth(state.selectedMonth);
+    const offset = firstWeekdayMondayIndex(state.selectedMonth);
+    const [yr, mo] = state.selectedMonth.split('-');
+    let calCells = '';
+    for (let i = 0; i < offset; i++) calCells += '<div class="mini-cal-cell empty"></div>';
+    for (let d = 1; d <= totalDays; d++) {
+      const iso = `${yr}-${mo}-${pad2(d)}`;
+      const ds = byDate[iso] || [];
       const hasOt = ds.some((x) => Number(x.overtime_hours || 0) > 0);
-      const cls = [
-        'day-pill',
-        d.iso === state.selectedDate ? 'selected' : '',
-        d.iso === state.today ? 'today' : '',
-        hasOt ? 'has-ot' : (hasPresent ? 'has-data' : '')
-      ].join(' ');
-      return `
-        <button type="button" class="${cls}" data-iso="${d.iso}">
-          <span class="dp-wd">${d.wd}</span>
-          <span class="dp-num tabular">${d.dayNum}</span>
-          <span class="dp-dot"></span>
+      const hasPresent = ds.some((x) => isPresentStatus(x.status));
+      const dotCls = hasOt ? 'dot-overtime' : (hasPresent ? 'dot-normal' : '');
+      calCells += `
+        <button type="button" class="mini-cal-cell ${iso === state.selectedDate ? 'selected' : ''} ${iso === state.today ? 'today' : ''}" data-iso="${iso}">
+          <span class="tabular">${d}</span>
+          <span class="cal-dot ${dotCls}"></span>
         </button>
       `;
-    }).join('');
+    }
+
+    const isTodaySel = state.selectedDate === state.today;
+    const dayTitle = `${fmtDayShortTr(state.selectedDate)}${isTodaySel ? ' (Bugün)' : ''}`;
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      <div class="week-strip-wrap">
-        <button type="button" class="week-arrow" id="btn-prev-week" title="Önceki hafta">‹</button>
-        <div class="week-strip" id="week-strip">${weekHtml}</div>
-        <button type="button" class="week-arrow" id="btn-next-week" title="Sonraki hafta">›</button>
-      </div>
+      <section class="card" style="padding:12px 12px 10px;">
+        <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
+        <div class="mini-cal-grid" id="mgr-open-cal">${calCells}</div>
+      </section>
 
       <div class="today-bar">
-        <div class="today-count tabular" id="today-present-count">0 / ${workers.length} Geldi</div>
+        <div class="today-count tabular" id="today-present-count">${esc(dayTitle)} • 0/${workers.length}</div>
         ${!closed
-          ? `<button type="button" class="btn btn-emerald-soft btn-sm" id="btn-mark-all">Tümünü Geldi İşaretle</button>`
-          : `<span class="status-badge badge-closed">Ay Kesildi (Kilitli)</span>`
+          ? `<button type="button" class="btn btn-emerald-soft btn-sm" id="btn-mark-all">Tümünü Geldi</button>`
+          : `<span class="status-badge badge-closed">Ay Kilitli</span>`
         }
       </div>
 
       <div id="today-worker-list" class="worker-list"></div>
     `;
 
-    document.getElementById('btn-prev-week').onclick = () => selectManagerDate(addDaysIso(state.selectedDate, -7));
-    document.getElementById('btn-next-week').onclick = () => selectManagerDate(addDaysIso(state.selectedDate, 7));
-    document.querySelectorAll('#week-strip .day-pill').forEach((btn) => {
+    document.querySelectorAll('#mgr-open-cal .mini-cal-cell[data-iso]').forEach((btn) => {
       btn.addEventListener('click', () => selectManagerDate(btn.dataset.iso));
     });
 
@@ -601,8 +608,10 @@
 
   function renderTodayWorkerRows(workers, closed) {
     const presentCount = workers.filter((w) => isPresentStatus(state.bulkDraft[w.id]?.status)).length;
+    const isTodaySel = state.selectedDate === state.today;
+    const dayTitle = `${fmtDayShortTr(state.selectedDate)}${isTodaySel ? ' (Bugün)' : ''}`;
     const countEl = document.getElementById('today-present-count');
-    if (countEl) countEl.textContent = `${presentCount} / ${workers.length} Geldi`;
+    if (countEl) countEl.textContent = `${dayTitle} • ${presentCount}/${workers.length}`;
 
     const list = document.getElementById('today-worker-list');
     list.innerHTML = workers.map((w) => {
@@ -677,13 +686,12 @@
         });
       });
 
-      const label = state.draftDirty
-        ? `${fmtDayShortTr(state.selectedDate)} Kayıtlarını Kaydet •`
-        : `${fmtDayShortTr(state.selectedDate)} Kayıtlarını Kaydet`;
       setStickyCta(`
-        <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-save-today">
-          ${esc(label)}
-        </button>
+        <div class="fab-save-wrap">
+          <button type="button" class="fab-save-btn" id="btn-save-today">
+            ${state.draftDirty ? 'Kaydet •' : 'Kaydet'}
+          </button>
+        </div>
       `);
 
       document.getElementById('btn-save-today').onclick = async () => {
@@ -1202,7 +1210,7 @@
     const totalOt = summary.reduce((acc, r) => acc + Number(r.net_overtime_hours || 0), 0);
 
     renderHeader(
-      'Aylık Puantaj',
+      'Aylık Mesai Listesi',
       '',
       `<div class="month-inline-nav">
         <button type="button" id="p-prev-mo" title="Önceki ay">‹</button>
@@ -1222,69 +1230,51 @@
       await loadCurrentTab();
     };
 
-    const q = state.puantajSearch.trim().toLowerCase();
-    const filtered = q
-      ? summary.filter((r) => r.full_name.toLowerCase().includes(q) || (r.title || '').toLowerCase().includes(q))
-      : summary;
+    const sorted = [...summary].sort((a, b) => Number(b.net_overtime_hours || 0) - Number(a.net_overtime_hours || 0));
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      <div class="card">
-        <div class="kpi-pair">
-          <div>
-            <div class="kpi-label">Toplam Mesai</div>
-            <div class="kpi-val amber tabular">${fmtHours(totalOt)} sa</div>
-          </div>
-          <div>
-            <div class="kpi-label">Aktif Kadro</div>
-            <div class="kpi-val navy tabular">${workers.length} kişi</div>
-          </div>
+      <div class="card" style="padding:14px;">
+        <div style="text-align:center;font-size:14.5px;font-weight:700;color:var(--ink);margin-bottom:12px;">
+          Toplam: <strong class="tabular" style="color:var(--navy);">${fmtHours(totalOt)} sa</strong> <span style="color:var(--muted);">(${workers.length} kişi)</span>
         </div>
         <div class="export-row">
           <button type="button" class="export-pill export-wa" id="btn-wa-share">WhatsApp</button>
-          <a href="/api/months/${encodeURIComponent(state.selectedMonth)}/export.docx" class="export-pill export-docx">Word (.docx)</a>
-          <a href="/api/months/${encodeURIComponent(state.selectedMonth)}/export.xlsx" class="export-pill export-xlsx">Excel (.xlsx)</a>
+          <button type="button" class="export-pill export-docx" id="btn-word-share">Word</button>
+          <button type="button" class="export-pill export-xlsx" id="btn-excel-share">Excel</button>
         </div>
       </div>
 
-      <div class="search-input-wrap">
-        <span class="search-icon">🔍</span>
-        <input type="text" id="puantaj-search" class="input" value="${esc(state.puantajSearch)}" placeholder="Personel ara..." />
-      </div>
-
-      <div class="worker-list" id="puantaj-list">
-        ${filtered.map((r) => {
+      <div class="monthly-table-card" id="puantaj-list">
+        <div class="monthly-table-head">
+          <span>Personel</span>
+          <span style="text-align:center;">Gün</span>
+          <span style="text-align:right;">Mesai</span>
+          <span></span>
+        </div>
+        ${sorted.map((r) => {
           const net = Number(r.net_overtime_hours || 0);
           const badgeCls = net > 0 ? '' : (net < 0 ? 'neg' : 'zero');
           const badgeTxt = net > 0 ? `+${fmtHours(net)} sa` : (net < 0 ? `${fmtHours(net)} sa` : '0 sa');
           return `
-            <div class="puantaj-row" data-uid="${r.user_id}">
-              <div class="worker-card-info">
-                <div class="worker-card-name">${esc(r.full_name)} ${renderEmpDot(r)}</div>
-                <div class="worker-card-sub">${esc(r.title)}</div>
+            <div class="monthly-table-row" data-uid="${r.user_id}">
+              <div style="min-width:0;">
+                <div class="worker-card-name" style="font-size:14.5px;">${esc(r.full_name)} ${renderEmpDot(r)}</div>
               </div>
-              <div class="puantaj-right">
-                <span class="tabular" style="font-size:13.5px;font-weight:700;color:var(--muted);">${r.days_worked} gün</span>
-                <span class="ot-badge tabular ${badgeCls}">${badgeTxt}</span>
-                <span class="chevron">›</span>
-              </div>
+              <span class="tabular" style="text-align:center;font-size:13.5px;font-weight:700;color:var(--ink-secondary);">${r.days_worked} gün</span>
+              <span style="text-align:right;"><span class="ot-badge tabular ${badgeCls}">${badgeTxt}</span></span>
+              <span class="chevron" style="text-align:right;">›</span>
             </div>
           `;
         }).join('')}
       </div>
     `;
 
-    document.getElementById('puantaj-search').addEventListener('input', (e) => {
-      state.puantajSearch = e.target.value;
-      renderManagerPuantaj();
-      const inp = document.getElementById('puantaj-search');
-      inp.focus();
-      inp.setSelectionRange(inp.value.length, inp.value.length);
-    });
+    document.getElementById('btn-wa-share').onclick = () => shareWhatsAppSummary(sorted);
+    document.getElementById('btn-word-share').onclick = () => exportOrShareDoc(sorted, workers);
+    document.getElementById('btn-excel-share').onclick = () => exportOrShareExcel(sorted, workers);
 
-    document.getElementById('btn-wa-share').onclick = () => shareWhatsAppDocx(summary);
-
-    document.querySelectorAll('#puantaj-list .puantaj-row').forEach((row) => {
+    document.querySelectorAll('#puantaj-list .monthly-table-row').forEach((row) => {
       row.onclick = () => {
         const uid = Number(row.dataset.uid);
         const worker = workers.find((w) => w.id === uid);
@@ -1341,42 +1331,91 @@
     }
   }
 
-  async function shareWhatsAppDocx(summary) {
+  function buildShareText(summary) {
     const month = state.selectedMonth;
-    const docxUrl = `/api/months/${encodeURIComponent(month)}/export.docx`;
-    const filename = `ilgin-tasocagi-mesai-${month}.docx`;
-    const textLines = [
-      `*Ilgın Belediyesi Fen İşleri — Taş Ocağı Mesai Listesi (${fmtMonthTr(month)})*`,
-      ...summary
-        .filter((r) => r.net_overtime_hours !== 0)
-        .map((r) => `• ${r.full_name}: ${r.net_overtime_hours > 0 ? '+' : ''}${fmtHours(r.net_overtime_hours)} saat`)
+    const totalOt = summary.reduce((acc, r) => acc + Number(r.net_overtime_hours || 0), 0);
+    const activeRows = summary.filter((r) => Number(r.net_overtime_hours || 0) !== 0 || Number(r.days_worked || 0) > 0);
+    const lines = [
+      `*Ilgın Belediyesi Fen İşleri — Taş Ocağı Aylık Mesai Listesi (${fmtMonthTr(month)})*`,
+      `Toplam Fazla Mesai: *${fmtHours(totalOt)} saat*`,
+      '',
+      ...(activeRows.length
+        ? activeRows.map((r, i) => `${i + 1}. ${r.full_name} — ${r.days_worked} gün | ${r.net_overtime_hours > 0 ? '+' : ''}${fmtHours(r.net_overtime_hours)} sa`)
+        : ['Bu ay için henüz mesai kaydı bulunmuyor.'])
     ];
-    const shareText = textLines.join('\n');
+    return lines.join('\n');
+  }
 
+  async function shareWhatsAppSummary(summary) {
+    const shareText = buildShareText(summary);
+    if (window.AndroidBridge && typeof window.AndroidBridge.shareText === 'function') {
+      window.AndroidBridge.shareText(shareText, true);
+      return;
+    }
     try {
-      const resp = await fetch(docxUrl, { credentials: 'same-origin' });
-      const blob = await resp.blob();
-      const file = new File([blob], filename, {
-        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-      });
-
-      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+      if (navigator.share) {
         await navigator.share({
-          title: `Taş Ocağı Mesai Listesi (${fmtMonthTr(month)})`,
-          text: shareText,
-          files: [file]
+          title: `Taş Ocağı Mesai Listesi (${fmtMonthTr(state.selectedMonth)})`,
+          text: shareText
         });
         return;
       }
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = filename;
-      a.click();
-      window.open(`https://wa.me/?text=${encodeURIComponent(shareText + '\n\n(Detaylı .docx dosyası indirildi, sohbete ekleyebilirsiniz.)')}`, '_blank');
-      showToast('.docx indirildi ve WhatsApp açıldı.', 'success');
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
     } catch (err) {
-      if (err.name !== 'AbortError') showToast('Paylaşım sırasında hata oluştu.', 'error');
+      if (err.name !== 'AbortError') showToast('WhatsApp paylaşımı açılamadı.', 'error');
     }
+  }
+
+  function exportOrShareDoc(summary, workers) {
+    const month = state.selectedMonth;
+    if (window.location.protocol !== 'file:') {
+      window.location.href = `/api/months/${encodeURIComponent(month)}/export.docx`;
+      return;
+    }
+    const wMap = {};
+    workers.forEach((w) => { wMap[w.id] = w; });
+    const rowsHtml = summary.map((r, i) => {
+      const w = wMap[r.user_id] || {};
+      return `<tr><td>${i + 1}</td><td>${esc(w.tc_no || w.tc_masked || '')}</td><td>${esc(r.full_name)}</td><td>${esc(r.title || '')}</td><td>${r.days_worked}</td><td>${fmtHours(r.overtime_hours)}</td><td>${fmtHours(r.shortage_hours)}</td><td><b>${fmtHours(r.net_overtime_hours)}</b></td></tr>`;
+    }).join('');
+    const htmlDoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><style>body{font-family:Arial,sans-serif}table{border-collapse:collapse;width:100%}th,td{border:1px solid #333;padding:6px;font-size:12px}th{background:#EBF3FA}</style></head><body><h3>Ilgın Belediyesi Fen İşleri — Taş Ocağı Mesai Listesi (${esc(fmtMonthTr(month))})</h3><table><thead><tr><th>#</th><th>TC Kimlik No</th><th>Ad Soyad</th><th>Görevi</th><th>Gün</th><th>Fazla (sa)</th><th>Eksik (sa)</th><th>Net (sa)</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`;
+    const fileName = `ilgin-tasocagi-mesai-${month}.doc`;
+    if (window.AndroidBridge && typeof window.AndroidBridge.shareFileContent === 'function') {
+      window.AndroidBridge.shareFileContent(fileName, 'application/msword', htmlDoc, buildShareText(summary));
+      return;
+    }
+    const blob = new Blob([htmlDoc], { type: 'application/msword;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
+  }
+
+  function exportOrShareExcel(summary, workers) {
+    const month = state.selectedMonth;
+    if (window.location.protocol !== 'file:') {
+      window.location.href = `/api/months/${encodeURIComponent(month)}/export.xlsx`;
+      return;
+    }
+    const wMap = {};
+    workers.forEach((w) => { wMap[w.id] = w; });
+    const header = ['#', 'TC Kimlik No', 'Ad Soyad', 'Görevi', 'Çalışılan Gün', 'Fazla Mesai (sa)', 'Eksik (sa)', 'Net Mesai (sa)'].join(';');
+    const lines = summary.map((r, i) => {
+      const w = wMap[r.user_id] || {};
+      return [i + 1, w.tc_no || w.tc_masked || '', r.full_name, r.title || '', r.days_worked, fmtHours(r.overtime_hours), fmtHours(r.shortage_hours), fmtHours(r.net_overtime_hours)]
+        .map((v) => `"${String(v).replace(/"/g, '""')}"`).join(';');
+    });
+    const csvContent = '\uFEFF' + [header, ...lines].join('\r\n');
+    const fileName = `ilgin-tasocagi-mesai-${month}.csv`;
+    if (window.AndroidBridge && typeof window.AndroidBridge.shareFileContent === 'function') {
+      window.AndroidBridge.shareFileContent(fileName, 'text/csv', csvContent, buildShareText(summary));
+      return;
+    }
+    const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = fileName;
+    a.click();
   }
 
   // =========================================================================
@@ -1829,9 +1868,17 @@
     const rate = data.overtime_rate || state.overtimeRate;
     const closed = data.month_closed;
 
+    const netOt = Number(s.net_overtime_hours || 0);
+    const pillSummary = netOt > 0
+      ? `+${fmtHours(netOt)} sa • ${fmtTL(s.estimated_gross_tl)}`
+      : netOt < 0
+        ? `${fmtHours(netOt)} sa`
+        : `0 sa • 0 ₺`;
+
     renderHeader(
-      `Merhaba, ${firstName(state.user.full_name)}`,
-      `${fmtMonthTr(state.selectedMonth)} • ${state.user.title}`
+      state.user.full_name,
+      '',
+      `<span class="summary-pill-amber tabular">${esc(pillSummary)}</span>`
     );
 
     const shiftsByDate = {};
@@ -1842,106 +1889,48 @@
     const [yr, mo] = state.selectedMonth.split('-');
 
     let cells = '';
-    for (let i = 0; i < offset; i++) cells += '<div class="mini-cal-cell empty"></div>';
+    for (let i = 0; i < offset; i++) cells += '<div class="open-cal-cell empty"></div>';
     for (let d = 1; d <= totalDays; d++) {
       const iso = `${yr}-${mo}-${pad2(d)}`;
       const sh = shiftsByDate[iso];
-      const dotCls = sh ? `dot-${sh.status}` : '';
+      let badgeHtml = '';
+      if (sh) {
+        if (sh.status === 'overtime') badgeHtml = `<span class="open-cal-badge oc-ot tabular">+${fmtHours(sh.overtime_hours)}s</span>`;
+        else if (sh.status === 'holiday_work') badgeHtml = `<span class="open-cal-badge oc-hol tabular">B+${fmtHours(sh.overtime_hours)}</span>`;
+        else if (sh.status === 'normal') badgeHtml = `<span class="open-cal-badge oc-g">G</span>`;
+        else if (sh.status === 'shortage') badgeHtml = `<span class="open-cal-badge oc-ab tabular">${fmtHours(sh.overtime_hours)}s</span>`;
+        else if (sh.status === 'leave') badgeHtml = `<span class="open-cal-badge oc-lv">İZ</span>`;
+        else if (sh.status === 'absent') badgeHtml = `<span class="open-cal-badge oc-ab">Y</span>`;
+      }
       cells += `
-        <button type="button" class="mini-cal-cell ${iso === state.selectedDate ? 'selected' : ''} ${iso === state.today ? 'today' : ''}" data-iso="${iso}">
-          <span class="tabular">${d}</span>
-          <span class="cal-dot ${dotCls}"></span>
+        <button type="button" class="open-cal-cell ${iso === state.selectedDate ? 'selected' : ''} ${iso === state.today ? 'today' : ''}" data-iso="${iso}">
+          <span class="oc-num tabular">${d}</span>
+          ${badgeHtml}
         </button>
       `;
     }
 
-    const selShift = shiftsByDate[state.selectedDate];
-    const coworkers = (data.coworkers_by_date || {})[state.selectedDate] || [];
-    let selBadgeText = 'Kayıt yok';
-    let selBadgeCls = 'badge-muted';
-    if (selShift) {
-      if (selShift.status === 'overtime') {
-        selBadgeText = `Geldi • +${fmtHours(selShift.overtime_hours)} sa`;
-        selBadgeCls = 'badge-pending';
-      } else if (selShift.status === 'holiday_work') {
-        selBadgeText = `Bayram • +${fmtHours(selShift.overtime_hours)} sa`;
-        selBadgeCls = 'badge-pending';
-      } else if (selShift.status === 'normal') {
-        selBadgeText = 'Geldi';
-        selBadgeCls = 'badge-open';
-      } else if (selShift.status === 'shortage') {
-        selBadgeText = `Eksik • ${fmtHours(selShift.overtime_hours)} sa`;
-        selBadgeCls = 'badge-closed';
-      } else {
-        selBadgeText = STATUS_META[selShift.status]?.label || selShift.status;
-        selBadgeCls = 'badge-muted';
-      }
-    }
-
-    const netOt = Number(s.net_overtime_hours || 0);
-    const heroHoursHtml = netOt > 0
-      ? `<div class="hero-hours tabular">${fmtHours(netOt)} saat</div>`
-      : netOt < 0
-        ? `<div class="hero-hours tabular" style="color:#FCA5A5;">${fmtHours(netOt)} saat</div>`
-        : `<div class="hero-hours zero">Henüz mesai yok</div>`;
-
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      <section class="worker-hero-card">
-        <div class="hero-eyebrow">BU AY FAZLA MESAİNİZ</div>
-        <div class="hero-metrics">
-          ${heroHoursHtml}
-          <div class="hero-pay-wrap">
-            <div class="hero-pay tabular">${fmtTL(s.estimated_gross_tl)}</div>
-            <div class="hero-pay-sub">Tahmini Tutar (Kesintisiz)</div>
-          </div>
-        </div>
-        <div class="hero-footer tabular">
-          <span>${s.days_worked} gün çalışıldı • ${fmtTL(rate.hourly_rate)}/saat</span>
-          ${s.holiday_overtime_hours > 0 ? `<span>Bayram: +${fmtHours(s.holiday_overtime_hours)} sa (${rate.holiday_multiplier}x)</span>` : ''}
-        </div>
-      </section>
-
-      <section class="card">
+      <section class="card" style="padding:14px 12px;">
         <div class="mini-cal-head">
           <button type="button" class="mini-cal-arrow" id="w-prev-mo">‹</button>
           <div class="mini-cal-title">${esc(fmtMonthTr(state.selectedMonth))}</div>
           <button type="button" class="mini-cal-arrow" id="w-next-mo">›</button>
         </div>
         <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
-        <div class="mini-cal-grid" id="worker-cal-grid">${cells}</div>
+        <div class="open-cal-grid" id="worker-cal-grid">${cells}</div>
       </section>
 
-      <section class="card">
-        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
-          <h2 class="card-title">${esc(fmtDateWithWeekdayTr(state.selectedDate))}</h2>
-          <span class="status-badge ${selBadgeCls} tabular">${esc(selBadgeText)}</span>
-        </div>
-        ${selShift && selShift.note ? `<div class="card-sub" style="margin-top:6px;">Not: ${esc(selShift.note)}</div>` : ''}
-
-        ${selShift && isPresentStatus(selShift.status) ? `
-          <div style="margin-top:12px;">
-            <div style="font-size:12.5px;font-weight:700;color:var(--ink-secondary);">Birlikte Çalışanlar</div>
-            <div class="coworker-chips">
-              ${coworkers.length
-                ? coworkers.map((name) => `<span class="coworker-chip">${esc(name)}</span>`).join('')
-                : '<span class="card-sub">Başka kayıtlı personel yok.</span>'
-              }
-            </div>
-          </div>
-        ` : ''}
-
-        ${!closed ? `
-          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);text-align:center;">
-            <button type="button" class="link-btn" id="btn-day-object">Bu güne itiraz et</button>
-          </div>
-        ` : `<div class="card-sub" style="margin-top:10px;color:var(--rose);">Bu ay kesildiği için bildirim yapılamaz.</div>`}
-      </section>
+      <div style="text-align:center;font-size:12.5px;color:var(--muted);padding:4px 8px;">
+        <div><strong>Mesai eklemek</strong> veya detayı görmek için takvimden bir güne dokunun.</div>
+        <div class="tabular" style="margin-top:4px;">${s.days_worked} gün çalışıldı • ${fmtTL(rate.hourly_rate)}/saat</div>
+      </div>
     `;
 
     document.getElementById('w-prev-mo').onclick = async () => {
       state.selectedMonth = shiftMonth(state.selectedMonth, -1);
-      state.selectedDate = `${state.selectedMonth}-01`;
+      state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
       await loadCurrentTab();
     };
     document.getElementById('w-next-mo').onclick = async () => {
@@ -1949,16 +1938,112 @@
       state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
       await loadCurrentTab();
     };
-    document.querySelectorAll('#worker-cal-grid .mini-cal-cell[data-iso]').forEach((btn) => {
+    document.querySelectorAll('#worker-cal-grid .open-cal-cell[data-iso]').forEach((btn) => {
       btn.onclick = () => {
-        state.selectedDate = btn.dataset.iso;
+        const iso = btn.dataset.iso;
+        state.selectedDate = iso;
         renderWorkerHome();
+        const selShift = shiftsByDate[iso];
+        const coworkers = (data.coworkers_by_date || {})[iso] || [];
+        openWorkerDaySheet(iso, selShift, coworkers, closed);
       };
     });
-    const objBtn = document.getElementById('btn-day-object');
-    if (objBtn) {
-      objBtn.onclick = () => openWorkerClaimSheet(state.selectedDate, 'missing_overtime');
+  }
+
+  function openWorkerDaySheet(workDate, selShift, coworkers, closed) {
+    let selHours = 2;
+    let statusText = '';
+    if (selShift) {
+      if (selShift.status === 'overtime') statusText = `Mevcut: Geldi • +${fmtHours(selShift.overtime_hours)} sa`;
+      else if (selShift.status === 'holiday_work') statusText = `Mevcut: Bayram • +${fmtHours(selShift.overtime_hours)} sa`;
+      else if (selShift.status === 'normal') statusText = 'Mevcut: Geldi';
+      else statusText = `Mevcut: ${STATUS_META[selShift.status]?.label || selShift.status}`;
     }
+
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${esc(fmtDateWithWeekdayTr(workDate))}${closed ? '' : ' — Mesai Ekle'}</h3>
+          ${statusText ? `<div class="sheet-sub">${esc(statusText)}${selShift?.note ? ` • ${esc(selShift.note)}` : ''}</div>` : ''}
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
+      </div>
+
+      ${selShift && isPresentStatus(selShift.status) && coworkers.length ? `
+        <div style="margin-bottom:14px;padding:8px 11px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;color:var(--ink-secondary);">
+          <strong>Birlikte:</strong> ${esc(coworkers.join(', '))}
+        </div>
+      ` : ''}
+
+      ${closed ? `
+        <div class="alert-error">Bu ay kesildiği için mesai ekleme veya itiraz yapılamaz.</div>
+      ` : `
+        <form id="quick-worker-claim">
+          <div class="form-group">
+            <div class="hour-grid-4">
+              ${[1, 2, 3, 4].map((h) => `
+                <button type="button" class="hour-tile qw-hr-tile tabular ${h === selHours ? 'active' : ''}" data-hr="${h}">+${h} sa</button>
+              `).join('')}
+            </div>
+          </div>
+
+          <div class="switch-row" style="margin:10px 0 12px;padding:10px 0;">
+            <span class="sheet-section-label">Bayram / Resmi Tatil (${state.overtimeRate.holiday_multiplier}x)</span>
+            <label class="switch">
+              <input type="checkbox" id="qw-holiday" />
+              <span class="switch-slider"></span>
+            </label>
+          </div>
+
+          <div class="form-group">
+            <input type="text" id="qw-reason" class="input" placeholder="Kısa açıklama (yapılan iş)..." required />
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block btn-lg">Onaya Gönder</button>
+
+          <div style="text-align:center;margin-top:8px;">
+            <button type="button" class="link-btn" id="qw-other-obj">Farklı saat veya itiraz türü seç</button>
+          </div>
+        </form>
+      `}
+    `);
+
+    document.getElementById('sh-close').onclick = closeSheet;
+    if (closed) return;
+
+    document.querySelectorAll('.qw-hr-tile').forEach((tile) => {
+      tile.onclick = () => {
+        document.querySelectorAll('.qw-hr-tile').forEach((t) => t.classList.remove('active'));
+        tile.classList.add('active');
+        selHours = Number(tile.dataset.hr);
+      };
+    });
+
+    document.getElementById('qw-other-obj').onclick = () => {
+      openWorkerClaimSheet(workDate, 'missing_overtime');
+    };
+
+    document.getElementById('quick-worker-claim').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const isHol = document.getElementById('qw-holiday').checked;
+        await api('/api/objections', {
+          method: 'POST',
+          body: {
+            work_date: workDate,
+            objection_type: 'overtime_claim',
+            requested_status: isHol ? 'holiday_work' : 'overtime',
+            requested_hours: selHours,
+            reason: document.getElementById('qw-reason').value.trim()
+          }
+        });
+        closeSheet();
+        showToast('Mesai bildiriminiz Yönetici ve Çavuş onayına gönderildi.', 'success');
+        await refreshPendingCount();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
   }
 
   function renderWorkerClaims() {
