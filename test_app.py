@@ -197,7 +197,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "1.2.2")
+        self.assertEqual(r.get_json()["version"], "1.2.3")
 
 
 if __name__ == "__main__":
