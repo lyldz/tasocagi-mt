@@ -6,20 +6,29 @@
     'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'
   ];
   const WEEKDAYS_TR = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
+  const WEEKDAYS_LONG_TR = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
+
+  const EMPLOYMENT_META = {
+    kadrolu: { label: 'Kadrolu', color: '#059669' },
+    belediye_sirket: { label: 'Belediye Şirket', color: '#0284C7' },
+    iskur: { label: 'İŞKUR', color: '#D97706' },
+    gecici: { label: 'Geçici / Mevsimlik', color: '#7C3AED' },
+    taseron: { label: 'Yüklenici / Diğer', color: '#64748B' }
+  };
 
   const STATUS_META = {
-    normal: { label: 'Normal Vardiya', short: 'G', pill: 'pill-normal' },
-    overtime: { label: 'Fazla Mesai', short: '+', pill: 'pill-overtime' },
-    holiday_work: { label: 'Bayram / Tatil Mesaisi', short: 'B+', pill: 'pill-holiday' },
-    shortage: { label: 'Eksik Mesai', short: '-', pill: 'pill-shortage' },
-    leave: { label: 'İzinli / Raporlu', short: 'İZ', pill: 'pill-leave' },
-    absent: { label: 'Gelmedi', short: 'Y', pill: 'pill-absent' }
+    normal: { label: 'Geldi', short: 'G' },
+    overtime: { label: 'Fazla Mesai', short: '+' },
+    holiday_work: { label: 'Bayram Mesaisi', short: 'B+' },
+    shortage: { label: 'Eksik Mesai', short: '-' },
+    leave: { label: 'İzinli', short: 'İZ' },
+    absent: { label: 'Gelmedi', short: 'Y' }
   };
 
   const OBJ_TYPE_LABELS = {
     overtime_claim: 'Mesai Bildirimi',
-    missing_overtime: 'Eksik Yazılan Mesai İtirazı',
-    wrong_shortage: 'Hatalı Eksik Mesai İtirazı',
+    missing_overtime: 'Eksik Mesai İtirazı',
+    wrong_shortage: 'Hatalı Eksik Mesai',
     marked_absent: 'Geldiğim Gün Yok Yazılmış',
     other: 'Diğer İtiraz'
   };
@@ -37,30 +46,23 @@
     ESKI_KAYIT_TEMIZLE: '3 Ay Temizliği',
     UCRET_GUNCELLE: 'Ücret / Çarpan',
     PERSONEL_EKLE: 'Personel Ekle',
-    PERSONEL_KAYIT: 'İlk Kayıt',
     PERSONEL_GUNCELLE: 'Personel Güncelle',
     SIFRE_DEGISTIR: 'Şifre Değiştir',
     SISTEM_KURULUM: 'Sistem Kurulum'
   };
 
-  const EMPLOYMENT_META = {
-    kadrolu: { label: 'Kadrolu', color: '#059669' },
-    belediye_sirket: { label: 'Belediye Şirket', color: '#0284C7' },
-    iskur: { label: 'İŞKUR', color: '#D97706' },
-    gecici: { label: 'Geçici / Mevsimlik', color: '#7C3AED' },
-    taseron: { label: 'Yüklenici / Diğer', color: '#475569' }
+  const ICONS = {
+    today: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><rect x="3" y="4" width="18" height="18" rx="3"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>',
+    approvals: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>',
+    puantaj: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 15"/></svg>',
+    manage: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>',
+    home: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M3 10.5L12 3l9 7.5"/><path d="M5 10v10a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1V10"/></svg>',
+    claims: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="8" y1="13" x2="16" y2="13"/><line x1="8" y1="17" x2="13" y2="17"/></svg>'
   };
-
-  function renderEmpBadge(u) {
-    const key = u?.employment_type || 'kadrolu';
-    const meta = EMPLOYMENT_META[key] || { label: key, color: '#475569' };
-    const color = u?.badge_color || meta.color;
-    return `<span style="display:inline-block;font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:${esc(color)}1A;color:${esc(color)};border:1px solid ${esc(color)}44;margin-left:5px;">${esc(meta.label)}</span>`;
-  }
 
   const state = {
     user: null,
-    appVersion: '1.3.0',
+    appVersion: '2.0.0',
     githubRepo: 'lyldz/tasocagi-mt',
     today: '',
     activeMonth: '',
@@ -69,13 +71,19 @@
     oldestRetainedMonth: '',
     pendingCount: 0,
     overtimeRate: { hourly_rate: 250, holiday_multiplier: 2, period: '', updated_at: '' },
-    tab: 'calendar',
+    tab: 'today',
+    manageSub: 'menu', // 'menu' | 'staff' | 'rate' | 'cutoff' | 'logs'
+    approvalsFilter: 'pending', // 'pending' | 'all'
+    puantajSearch: '',
+    staffSearch: '',
+    logSearch: '',
     shiftData: null,
     objections: [],
     auditLogs: [],
     monthsInfo: null,
     workersList: [],
-    bulkDraft: {}
+    bulkDraft: {},
+    draftDirty: false
   };
 
   // --- Helpers ---
@@ -87,6 +95,8 @@
       .replace(/"/g, '&quot;');
   }
 
+  function pad2(n) { return String(n).padStart(2, '0'); }
+
   function fmtMonthTr(monthKey) {
     const [y, m] = monthKey.split('-').map(Number);
     return `${MONTHS_TR[m - 1]} ${y}`;
@@ -95,14 +105,28 @@
   function fmtDateTr(iso) {
     if (!iso) return '-';
     const [y, m, d] = iso.split('-').map(Number);
-    return `${String(d).padStart(2, '0')} ${MONTHS_TR[m - 1]} ${y}`;
+    return `${d} ${MONTHS_TR[m - 1]} ${y}`;
+  }
+
+  function fmtDayShortTr(iso) {
+    if (!iso) return '-';
+    const [, m, d] = iso.split('-').map(Number);
+    return `${d} ${MONTHS_TR[m - 1]}`;
+  }
+
+  function fmtDateWithWeekdayTr(iso) {
+    if (!iso) return '-';
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const wd = WEEKDAYS_LONG_TR[(dt.getDay() + 6) % 7];
+    return `${d} ${MONTHS_TR[m - 1]} ${wd}`;
   }
 
   function fmtTL(val) {
     return new Intl.NumberFormat('tr-TR', {
-      minimumFractionDigits: 2,
+      minimumFractionDigits: 0,
       maximumFractionDigits: 2
-    }).format(Number(val || 0)) + ' TL';
+    }).format(Number(val || 0)) + ' ₺';
   }
 
   function fmtHours(val) {
@@ -115,7 +139,29 @@
     const total = y * 12 + (m - 1) + delta;
     const ny = Math.floor(total / 12);
     const nm = (total % 12) + 1;
-    return `${String(ny).padStart(4, '0')}-${String(nm).padStart(2, '0')}`;
+    return `${String(ny).padStart(4, '0')}-${pad2(nm)}`;
+  }
+
+  function addDaysIso(iso, delta) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d + delta);
+    return `${dt.getFullYear()}-${pad2(dt.getMonth() + 1)}-${pad2(dt.getDate())}`;
+  }
+
+  function weekDatesAround(iso) {
+    const [y, m, d] = iso.split('-').map(Number);
+    const dt = new Date(y, m - 1, d);
+    const monOffset = (dt.getDay() + 6) % 7;
+    const dates = [];
+    for (let i = 0; i < 7; i++) {
+      const cur = new Date(y, m - 1, d - monOffset + i);
+      dates.push({
+        iso: `${cur.getFullYear()}-${pad2(cur.getMonth() + 1)}-${pad2(cur.getDate())}`,
+        dayNum: cur.getDate(),
+        wd: WEEKDAYS_TR[i]
+      });
+    }
+    return dates;
   }
 
   function daysInMonth(monthKey) {
@@ -125,8 +171,28 @@
 
   function firstWeekdayMondayIndex(monthKey) {
     const [y, m] = monthKey.split('-').map(Number);
-    const jsDay = new Date(y, m - 1, 1).getDay(); // 0=Sun
-    return (jsDay + 6) % 7; // 0=Mon..6=Sun
+    return (new Date(y, m - 1, 1).getDay() + 6) % 7;
+  }
+
+  function initials(name) {
+    const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+    if (!parts.length) return '?';
+    if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
+    return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+  }
+
+  function firstName(name) {
+    return String(name || '').trim().split(/\s+/)[0] || '';
+  }
+
+  function renderEmpDot(u) {
+    const color = u.badge_color || EMPLOYMENT_META[u.employment_type]?.color || '#059669';
+    const label = EMPLOYMENT_META[u.employment_type]?.label || 'Kadrolu';
+    return `<span class="emp-dot" style="background:${esc(color)};" title="${esc(label)}"></span>`;
+  }
+
+  function isPresentStatus(st) {
+    return ['normal', 'overtime', 'shortage', 'holiday_work'].includes(st);
   }
 
   let toastTimer = null;
@@ -135,7 +201,7 @@
     el.textContent = msg;
     el.className = `toast ${type}`;
     clearTimeout(toastTimer);
-    toastTimer = setTimeout(() => el.classList.add('hidden'), 3400);
+    toastTimer = setTimeout(() => el.classList.add('hidden'), 3200);
   }
 
   async function api(url, opts = {}) {
@@ -155,22 +221,37 @@
     return data;
   }
 
-  function openModal(html) {
-    const bd = document.getElementById('modal-backdrop');
-    const box = document.getElementById('modal-box');
-    box.innerHTML = html;
+  // --- Bottom Sheet ---
+  function openSheet(html) {
+    const bd = document.getElementById('sheet-backdrop');
+    const box = document.getElementById('sheet-box');
+    box.innerHTML = `<div class="sheet-handle"></div>${html}`;
     bd.classList.remove('hidden');
   }
 
-  function closeModal() {
-    document.getElementById('modal-backdrop').classList.add('hidden');
+  function closeSheet() {
+    document.getElementById('sheet-backdrop').classList.add('hidden');
   }
 
-  document.getElementById('modal-backdrop').addEventListener('click', (e) => {
-    if (e.target.id === 'modal-backdrop') closeModal();
+  document.getElementById('sheet-backdrop').addEventListener('click', (e) => {
+    if (e.target.id === 'sheet-backdrop') closeSheet();
   });
 
-  // --- Bootstrap & Auth ---
+  function setStickyCta(html) {
+    const el = document.getElementById('sticky-cta');
+    const main = document.getElementById('main-content');
+    if (html) {
+      el.innerHTML = html;
+      el.classList.remove('hidden');
+      main.classList.add('has-sticky-cta');
+    } else {
+      el.innerHTML = '';
+      el.classList.add('hidden');
+      main.classList.remove('has-sticky-cta');
+    }
+  }
+
+  // --- Auth & Bootstrap ---
   async function loadDemoAccounts() {
     try {
       const res = await api('/api/demo-accounts');
@@ -195,9 +276,7 @@
           document.getElementById('login-form').requestSubmit();
         });
       });
-    } catch (_) {
-      // ignore
-    }
+    } catch (_) { /* ignore */ }
   }
 
   document.getElementById('demo-toggle').addEventListener('click', () => {
@@ -205,21 +284,6 @@
     const arrow = document.getElementById('demo-arrow');
     const hidden = list.classList.toggle('hidden');
     arrow.textContent = hidden ? '▾' : '▴';
-  });
-
-  document.getElementById('login-form').addEventListener('submit', async (e) => {
-    e.preventDefault();
-    const errEl = document.getElementById('login-error');
-    errEl.classList.add('hidden');
-    const tc_no = document.getElementById('login-tc').value.trim();
-    const password = document.getElementById('login-password').value.trim();
-    try {
-      await api('/api/login', { method: 'POST', body: { tc_no, password } });
-      await checkSession();
-    } catch (err) {
-      errEl.textContent = err.message;
-      errEl.classList.remove('hidden');
-    }
   });
 
   const authTabLogin = document.getElementById('auth-tab-login');
@@ -230,17 +294,36 @@
   authTabLogin.addEventListener('click', () => {
     loginFormEl.classList.remove('hidden');
     registerFormEl.classList.add('hidden');
-    authTabLogin.className = 'btn btn-primary btn-sm';
-    authTabRegister.className = 'btn btn-ghost btn-sm';
+    authTabLogin.classList.add('active');
+    authTabRegister.classList.remove('active');
     document.getElementById('login-error').classList.add('hidden');
   });
 
   authTabRegister.addEventListener('click', () => {
     registerFormEl.classList.remove('hidden');
     loginFormEl.classList.add('hidden');
-    authTabRegister.className = 'btn btn-primary btn-sm';
-    authTabLogin.className = 'btn btn-ghost btn-sm';
+    authTabRegister.classList.add('active');
+    authTabLogin.classList.remove('active');
     document.getElementById('login-error').classList.add('hidden');
+  });
+
+  loginFormEl.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const errEl = document.getElementById('login-error');
+    errEl.classList.add('hidden');
+    try {
+      await api('/api/login', {
+        method: 'POST',
+        body: {
+          tc_no: document.getElementById('login-tc').value.trim(),
+          password: document.getElementById('login-password').value.trim()
+        }
+      });
+      await checkSession();
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    }
   });
 
   registerFormEl.addEventListener('submit', async (e) => {
@@ -250,7 +333,7 @@
     const pin1 = document.getElementById('reg-pin').value.trim();
     const pin2 = document.getElementById('reg-pin2').value.trim();
     if (pin1 !== pin2) {
-      errEl.textContent = 'Girdiğiniz 4 haneli şifreler birbiriyle eşleşmiyor.';
+      errEl.textContent = 'Girdiğiniz 4 haneli şifreler eşleşmiyor.';
       errEl.classList.remove('hidden');
       return;
     }
@@ -274,44 +357,6 @@
     }
   });
 
-  async function quickLogin(tc_no) {
-    const errEl = document.getElementById('login-error');
-    errEl.classList.add('hidden');
-    try {
-      await api('/api/login', { method: 'POST', body: { tc_no, password: '1234' } });
-      await checkSession();
-    } catch (err) {
-      errEl.textContent = err.message;
-      errEl.classList.remove('hidden');
-    }
-  }
-
-  document.getElementById('btn-quick-admin').addEventListener('click', () => quickLogin('10000000001'));
-  document.getElementById('btn-quick-worker').addEventListener('click', () => quickLogin('10000000003'));
-  document.getElementById('btn-quick-foreman').addEventListener('click', () => quickLogin('10000000002'));
-
-  document.getElementById('btn-quick-switch').addEventListener('click', async () => {
-    const targetTc = state.user?.role === 'worker' ? '10000000001' : '10000000003';
-    try {
-      await api('/api/login', { method: 'POST', body: { tc_no: targetTc, password: '1234' } });
-      showToast(targetTc === '10000000001' ? 'Yönetici paneline geçildi.' : 'Personel ekranına geçildi.', 'success');
-      await checkSession();
-    } catch (err) {
-      showToast(err.message, 'error');
-    }
-  });
-
-  document.getElementById('btn-logout').addEventListener('click', async () => {
-    await api('/api/logout', { method: 'POST' });
-    state.user = null;
-    document.getElementById('app-view').classList.add('hidden');
-    document.getElementById('login-view').classList.remove('hidden');
-    document.getElementById('login-password').value = '';
-  });
-
-  document.getElementById('btn-change-pw').addEventListener('click', openChangePasswordModal);
-  document.getElementById('btn-updater').addEventListener('click', openUpdaterModal);
-
   async function checkSession() {
     const me = await api('/api/me');
     if (!me.authenticated) {
@@ -325,7 +370,7 @@
     state.oldestRetainedMonth = me.oldest_retained_month;
     state.pendingCount = me.pending_objections_count || 0;
     state.overtimeRate = me.overtime_rate || state.overtimeRate;
-    state.appVersion = me.app_version || '1.2.2';
+    state.appVersion = me.app_version || '2.0.0';
     state.githubRepo = me.github_repo || 'lyldz/tasocagi-mt';
     if (!state.selectedMonth) state.selectedMonth = state.activeMonth;
     if (!state.selectedDate || !state.selectedDate.startsWith(state.selectedMonth)) {
@@ -334,54 +379,12 @@
         : `${state.selectedMonth}-01`;
     }
 
-    document.getElementById('top-user-name').textContent = state.user.full_name;
-    const roleEl = document.getElementById('top-user-role');
-    roleEl.textContent = state.user.role_label;
-    roleEl.className = `role-tag role-${state.user.role}`;
-    document.getElementById('top-version').textContent = state.appVersion;
-    const switchBtn = document.getElementById('btn-quick-switch');
-    switchBtn.textContent = state.user.role === 'worker' ? '→ Yönetici' : '→ Personel';
-
     document.getElementById('login-view').classList.add('hidden');
     document.getElementById('app-view').classList.remove('hidden');
-    state.tab = 'calendar';
-    renderNav();
+    state.tab = state.user.role === 'worker' ? 'home' : 'today';
+    state.manageSub = 'menu';
+    renderBottomNav();
     await loadCurrentTab();
-  }
-
-  function renderNav() {
-    const nav = document.getElementById('nav-tabs');
-    const isStaff = state.user.role === 'worker';
-    const badge = state.pendingCount > 0
-      ? `<span class="badge-count">${state.pendingCount}</span>`
-      : '';
-
-    const tabs = isStaff
-      ? [
-          { id: 'calendar', label: 'Aktif Takvimim' },
-          { id: 'objections', label: `Mesai Bildirimlerim & İtirazlarım ${badge}` }
-        ]
-      : [
-          { id: 'calendar', label: 'Aktif Takvim & Hızlı Giriş' },
-          { id: 'puantaj', label: 'Aylık Puantaj & Paylaş' },
-          { id: 'objections', label: `Onay & İtirazlar ${badge}` },
-          { id: 'logs', label: 'Değişiklik Kayıtları (Log)' },
-          { id: 'settings', label: state.user.role === 'admin' ? 'Yönetim & Ayarlar' : 'Ücret & Sürüm' }
-        ];
-
-    nav.innerHTML = tabs.map((t) => `
-      <button type="button" class="nav-tab ${state.tab === t.id ? 'active' : ''}" data-tab="${t.id}">
-        ${t.label}
-      </button>
-    `).join('');
-
-    nav.querySelectorAll('.nav-tab').forEach((btn) => {
-      btn.addEventListener('click', async () => {
-        state.tab = btn.dataset.tab;
-        renderNav();
-        await loadCurrentTab();
-      });
-    });
   }
 
   async function refreshPendingCount() {
@@ -391,370 +394,110 @@
         state.pendingCount = me.pending_objections_count || 0;
         state.overtimeRate = me.overtime_rate || state.overtimeRate;
         state.activeMonth = me.active_month;
-        renderNav();
+        renderBottomNav();
       }
-    } catch (_) {
-      // ignore
+    } catch (_) { /* ignore */ }
+  }
+
+  // --- Top Header & Bottom Navigation ---
+  function renderHeader(title, subtitle, rightHtml = '') {
+    const header = document.getElementById('app-header');
+    header.innerHTML = `
+      <div class="header-left">
+        <h1 class="header-title">${esc(title)}</h1>
+        ${subtitle ? `<div class="header-sub">${esc(subtitle)}</div>` : ''}
+      </div>
+      <div class="header-right">
+        ${rightHtml}
+        <button type="button" class="avatar-btn" id="btn-open-profile" title="Profil & Ayarlar">
+          ${esc(initials(state.user.full_name))}
+        </button>
+      </div>
+    `;
+    document.getElementById('btn-open-profile').onclick = openProfileSheet;
+  }
+
+  function renderBottomNav() {
+    const nav = document.getElementById('bottom-nav');
+    if (state.user.role === 'worker') {
+      nav.className = 'bottom-nav bnav-worker no-print';
+      nav.innerHTML = `
+        <button type="button" class="bnav-item ${state.tab === 'home' ? 'active' : ''}" data-tab="home">
+          ${ICONS.home}
+          <span>Özetim</span>
+        </button>
+        <button type="button" class="bnav-item ${state.tab === 'claims' ? 'active' : ''}" data-tab="claims">
+          ${ICONS.claims}
+          <span>Taleplerim</span>
+          ${state.pendingCount > 0 ? `<span class="bnav-badge">${state.pendingCount}</span>` : ''}
+        </button>
+        <button type="button" class="bnav-fab" id="btn-worker-fab">+ Mesai Bildir</button>
+      `;
+      document.getElementById('btn-worker-fab').onclick = () => {
+        const defaultDate = state.today.startsWith(state.selectedMonth) ? state.today : state.selectedDate;
+        openWorkerClaimSheet(defaultDate, 'overtime_claim');
+      };
+    } else {
+      nav.className = 'bottom-nav no-print';
+      const items = [
+        { id: 'today', label: 'Bugün', icon: ICONS.today },
+        { id: 'approvals', label: 'Onaylar', icon: ICONS.approvals, badge: state.pendingCount },
+        { id: 'puantaj', label: 'Puantaj', icon: ICONS.puantaj },
+        { id: 'manage', label: 'Yönetim', icon: ICONS.manage }
+      ];
+      nav.innerHTML = items.map((it) => `
+        <button type="button" class="bnav-item ${state.tab === it.id ? 'active' : ''}" data-tab="${it.id}">
+          ${it.icon}
+          <span>${it.label}</span>
+          ${it.badge > 0 ? `<span class="bnav-badge">${it.badge}</span>` : ''}
+        </button>
+      `).join('');
     }
+
+    nav.querySelectorAll('.bnav-item[data-tab]').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        state.tab = btn.dataset.tab;
+        if (state.tab === 'manage') state.manageSub = 'menu';
+        renderBottomNav();
+        await loadCurrentTab();
+      });
+    });
   }
 
   async function loadCurrentTab() {
+    setStickyCta('');
     const main = document.getElementById('main-content');
-    main.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);">Yükleniyor...</div>';
+    main.innerHTML = '<div class="card" style="text-align:center;color:var(--muted);padding:28px;">Yükleniyor...</div>';
     try {
-      if (state.tab === 'calendar') {
+      if (state.tab === 'home') {
         state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
-        if (state.user.role === 'worker') {
-          renderWorkerCalendarView();
-        } else {
-          renderManagerCalendarView();
-        }
-      } else if (state.tab === 'puantaj') {
-        state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
-        renderPuantajView();
-      } else if (state.tab === 'objections') {
+        renderWorkerHome();
+      } else if (state.tab === 'claims') {
         const res = await api('/api/objections');
         state.objections = res.objections || [];
-        renderObjectionsView();
-      } else if (state.tab === 'logs') {
-        const res = await api('/api/audit-logs?limit=200');
-        state.auditLogs = res.logs || [];
-        renderAuditLogsView();
-      } else if (state.tab === 'settings') {
-        const [monthsInfo, rateInfo, workersRes] = await Promise.all([
-          api('/api/months'),
-          api('/api/settings/overtime-rate'),
-          api('/api/workers')
-        ]);
-        state.monthsInfo = monthsInfo;
-        state.overtimeRate = rateInfo;
-        state.workersList = workersRes.users || [];
-        renderSettingsView();
+        renderWorkerClaims();
+      } else if (state.tab === 'today') {
+        state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+        renderManagerToday();
+      } else if (state.tab === 'approvals') {
+        const res = await api('/api/objections');
+        state.objections = res.objections || [];
+        renderManagerApprovals();
+      } else if (state.tab === 'puantaj') {
+        state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+        renderManagerPuantaj();
+      } else if (state.tab === 'manage') {
+        await loadManageTab();
       }
     } catch (err) {
       main.innerHTML = `<div class="alert-error">${esc(err.message)}</div>`;
     }
   }
 
-  // --- Shared Month Toolbar ---
-  function buildMonthToolbarHtml(extraRightHtml = '') {
-    const closed = state.shiftData?.month_closed;
-    const badge = closed
-      ? `<span class="status-badge status-closed">Ay Kesildi (Kilitli)</span>`
-      : `<span class="status-badge status-open">Aktif Dönem</span>`;
-
-    return `
-      <div class="month-toolbar no-print">
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
-          <div class="month-nav">
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-prev-month">‹ Önceki</button>
-            <div class="month-label">${esc(fmtMonthTr(state.selectedMonth))}</div>
-            <button type="button" class="btn btn-ghost btn-sm" id="btn-next-month">Sonraki ›</button>
-          </div>
-          ${badge}
-        </div>
-        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
-          ${extraRightHtml}
-        </div>
-      </div>
-    `;
-  }
-
-  function bindMonthNav() {
-    const prev = document.getElementById('btn-prev-month');
-    const next = document.getElementById('btn-next-month');
-    if (prev) {
-      prev.addEventListener('click', async () => {
-        state.selectedMonth = shiftMonth(state.selectedMonth, -1);
-        state.selectedDate = `${state.selectedMonth}-01`;
-        await loadCurrentTab();
-      });
-    }
-    if (next) {
-      next.addEventListener('click', async () => {
-        state.selectedMonth = shiftMonth(state.selectedMonth, 1);
-        state.selectedDate = state.today.startsWith(state.selectedMonth)
-          ? state.today
-          : `${state.selectedMonth}-01`;
-        await loadCurrentTab();
-      });
-    }
-  }
-
   // =========================================================================
-  // 1. WORKER VIEW (Ultra-simple Hero + Kesintisiz Mesai Hesabı + Aktif Takvim)
+  // 1. MANAGER: BUGÜN (GÜNLÜK YOKLAMA — 7 GÜNLÜK ŞERİT + 2 KONTROL)
   // =========================================================================
-  function renderWorkerCalendarView() {
-    const data = state.shiftData;
-    const s = data.my_summary;
-    const rate = data.overtime_rate || state.overtimeRate;
-    const closed = data.month_closed;
-
-    let heroHeadline = '';
-    if (s.net_overtime_hours > 0) {
-      heroHeadline = `Şu an bu ay ekstra <span class="accent-amber tabular">${fmtHours(s.net_overtime_hours)} saat</span> çalıştınız`;
-    } else if (s.net_overtime_hours < 0) {
-      heroHeadline = `Bu ay <span class="accent-rose tabular">${fmtHours(Math.abs(s.net_overtime_hours))} saat</span> eksik mesainiz görünüyor`;
-    } else {
-      heroHeadline = `<span class="accent-muted">Bu ay henüz fazla mesainiz yok</span>`;
-    }
-
-    const formulaParts = [];
-    if (s.normal_overtime_hours > 0) {
-      formulaParts.push(`Normal Mesai: ${fmtHours(s.normal_overtime_hours)} sa × ${fmtTL(rate.hourly_rate)}`);
-    }
-    if (s.holiday_overtime_hours > 0) {
-      formulaParts.push(`Bayram/Tatil: ${fmtHours(s.holiday_overtime_hours)} sa × ${fmtTL(rate.hourly_rate)} × ${rate.holiday_multiplier}x`);
-    }
-    if (s.shortage_hours > 0) {
-      formulaParts.push(`Eksik: -${fmtHours(s.shortage_hours)} sa`);
-    }
-    const formulaText = formulaParts.length
-      ? formulaParts.join('  •  ')
-      : `6 aylık güncel saat ücreti: ${fmtTL(rate.hourly_rate)} (Bayram/Tatil: ${rate.holiday_multiplier}x)`;
-
-    const shiftsByDate = {};
-    (data.shifts || []).forEach((sh) => { shiftsByDate[sh.work_date] = sh; });
-
-    const totalDays = daysInMonth(state.selectedMonth);
-    const offset = firstWeekdayMondayIndex(state.selectedMonth);
-    const [yr, mo] = state.selectedMonth.split('-');
-
-    let cellsHtml = '';
-    for (let i = 0; i < offset; i++) {
-      cellsHtml += '<div class="cal-cell empty"></div>';
-    }
-    for (let d = 1; d <= totalDays; d++) {
-      const iso = `${yr}-${mo}-${String(d).padStart(2, '0')}`;
-      const wd = (offset + d - 1) % 7;
-      const isWeekend = wd >= 5;
-      const sh = shiftsByDate[iso];
-      const isSelected = iso === state.selectedDate;
-      const isToday = iso === state.today;
-
-      let pillHtml = '';
-      if (sh) {
-        if (sh.status === 'overtime') {
-          pillHtml = `<span class="cal-pill pill-overtime tabular">+${fmtHours(sh.overtime_hours)} sa</span>`;
-        } else if (sh.status === 'holiday_work') {
-          pillHtml = `<span class="cal-pill pill-holiday tabular">Bayram +${fmtHours(sh.overtime_hours)} sa</span>`;
-        } else if (sh.status === 'shortage') {
-          pillHtml = `<span class="cal-pill pill-shortage tabular">${fmtHours(sh.overtime_hours)} sa</span>`;
-        } else if (sh.status === 'normal') {
-          pillHtml = `<span class="cal-pill pill-normal">Geldi</span>`;
-        } else if (sh.status === 'leave') {
-          pillHtml = `<span class="cal-pill pill-leave">İzinli</span>`;
-        } else if (sh.status === 'absent') {
-          pillHtml = `<span class="cal-pill pill-absent">Gelmedi</span>`;
-        }
-      }
-
-      cellsHtml += `
-        <button type="button" class="cal-cell ${isWeekend ? 'weekend' : ''} ${sh ? 'st-' + sh.status : ''} ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}" data-date="${iso}">
-          <span class="cal-day-num tabular">${d}</span>
-          ${pillHtml}
-        </button>
-      `;
-    }
-
-    const selShift = shiftsByDate[state.selectedDate];
-    const coworkers = (data.coworkers_by_date || {})[state.selectedDate] || [];
-    const selStatusLabel = selShift ? (STATUS_META[selShift.status]?.label || selShift.status) : 'Kayıt girilmemiş';
-
-    const main = document.getElementById('main-content');
-    main.innerHTML = `
-      ${buildMonthToolbarHtml('')}
-
-      <section class="worker-hero">
-        <div class="worker-hero-eyebrow">${esc(fmtMonthTr(state.selectedMonth))} • Çalışılan Gün: ${s.days_worked}</div>
-        <h1 class="worker-hero-headline">${heroHeadline}</h1>
-
-        <div class="worker-hero-pay">
-          <div>
-            <div class="pay-meta">Tahmini Mesai Tutarı (Kesintisiz)</div>
-            <div class="pay-amount tabular">${fmtTL(s.estimated_gross_tl)}</div>
-            <div class="pay-formula">${esc(formulaText)}</div>
-          </div>
-        </div>
-
-        ${!closed
-          ? `<button type="button" class="btn btn-amber btn-block" id="btn-report-overtime" style="margin-top:16px;padding:13px 16px;font-size:15px;">+ Mesai Bildir (Onaya Gönder)</button>`
-          : ''
-        }
-      </section>
-
-      <div class="cal-layout">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Aktif Takvimim</h2>
-              <div class="card-subtitle">Detay görmek, birlikte gelenleri incelemek veya itiraz etmek için güne tıklayın</div>
-            </div>
-          </div>
-          <div class="cal-weekdays">
-            ${WEEKDAYS_TR.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
-          </div>
-          <div class="cal-grid" id="worker-cal-grid">
-            ${cellsHtml}
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">${esc(fmtDateTr(state.selectedDate))}</h2>
-              <div class="card-subtitle">Seçili gün kaydınız</div>
-            </div>
-          </div>
-
-          <div style="padding:14px;border-radius:10px;background:var(--surface-soft);border:1px solid var(--border);margin-bottom:14px;">
-            <div style="font-size:12px;color:var(--muted);font-weight:600;">DURUMUNUZ</div>
-            <div style="font-size:17px;font-weight:800;margin-top:4px;">
-              ${esc(selStatusLabel)}
-              ${selShift && selShift.overtime_hours !== 0 ? `<span class="tabular"> (${selShift.overtime_hours > 0 ? '+' : ''}${fmtHours(selShift.overtime_hours)} saat)</span>` : ''}
-            </div>
-            ${selShift && selShift.note ? `<div style="font-size:13px;color:var(--ink-secondary);margin-top:6px;">Not: ${esc(selShift.note)}</div>` : ''}
-          </div>
-
-          ${selShift && ['normal', 'overtime', 'shortage', 'holiday_work'].includes(selShift.status)
-            ? `
-              <div style="margin-bottom:16px;">
-                <div style="font-size:12.5px;font-weight:700;color:var(--ink-secondary);">Bu Gün Sizinle Birlikte Gelenler (${coworkers.length})</div>
-                <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">Gizlilik gereği yalnızca aynı gün görev yapan çalışma arkadaşlarınızın isimleri gösterilir.</div>
-                <div class="coworker-chips">
-                  ${coworkers.length
-                    ? coworkers.map((name) => `<span class="coworker-chip">${esc(name)}</span>`).join('')
-                    : '<span style="font-size:13px;color:var(--muted);">Başka kayıtlı personel yok.</span>'}
-                </div>
-              </div>
-            `
-            : `<div style="font-size:13px;color:var(--muted);margin-bottom:16px;">Bu gün çalışma kaydınız bulunmadığı için diğer personel listesi görüntülenmez.</div>`
-          }
-
-          ${!closed
-            ? `
-              <div style="display:flex;gap:8px;flex-wrap:wrap;">
-                <button type="button" class="btn btn-amber btn-sm" id="btn-day-claim">Bu Gün İçin Mesai Bildir</button>
-                <button type="button" class="btn btn-secondary btn-sm" id="btn-day-object">Bu Güne İtiraz Et</button>
-              </div>
-            `
-            : `<div style="font-size:12.5px;color:var(--rose);font-weight:600;">Bu ay kesildiği için bildirim veya itiraz yapılamaz.</div>`
-          }
-        </div>
-      </div>
-
-      <div class="version-footer">
-        Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip v${esc(state.appVersion)} • En fazla 3 aylık kayıt saklanır (${esc(state.oldestRetainedMonth)} sonrası)
-      </div>
-    `;
-
-    bindMonthNav();
-    document.querySelectorAll('#worker-cal-grid .cal-cell[data-date]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedDate = btn.dataset.date;
-        renderWorkerCalendarView();
-      });
-    });
-
-    const btnReport = document.getElementById('btn-report-overtime');
-    if (btnReport) {
-      btnReport.addEventListener('click', () => openWorkerClaimModal(state.today.startsWith(state.selectedMonth) ? state.today : state.selectedDate, 'overtime_claim'));
-    }
-    const btnDayClaim = document.getElementById('btn-day-claim');
-    if (btnDayClaim) {
-      btnDayClaim.addEventListener('click', () => openWorkerClaimModal(state.selectedDate, 'overtime_claim'));
-    }
-    const btnDayObj = document.getElementById('btn-day-object');
-    if (btnDayObj) {
-      btnDayObj.addEventListener('click', () => openWorkerClaimModal(state.selectedDate, 'missing_overtime'));
-    }
-  }
-
-  function openWorkerClaimModal(workDate, defaultType = 'overtime_claim') {
-    const isClaim = defaultType === 'overtime_claim';
-    openModal(`
-      <div class="modal-header">
-        <h3 class="modal-title">${isClaim ? 'Mesai Bildir (Onaya Gönder)' : 'Vardiya / Mesai İtirazı'}</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
-      </div>
-      <p style="font-size:13px;color:var(--ink-secondary);margin-bottom:14px;">
-        Talebiniz hem <strong>Yönetici</strong> hem de <strong>Çavuş</strong> ekranına düşer. Onaylanmadan mesai kaydınıza eklenmez.
-      </p>
-      <form id="claim-form">
-        <div class="form-group">
-          <label class="form-label">Tarih</label>
-          <input type="date" id="cl-date" class="input" value="${esc(workDate)}" required />
-        </div>
-        <div class="form-group">
-          <label class="form-label">İşlem Türü</label>
-          <select id="cl-type" class="select">
-            <option value="overtime_claim" ${defaultType === 'overtime_claim' ? 'selected' : ''}>Mesai Bildirimi (Fazla / Bayram Mesaisi)</option>
-            <option value="missing_overtime" ${defaultType === 'missing_overtime' ? 'selected' : ''}>Fazla Mesaim Eksik İşlenmiş</option>
-            <option value="wrong_shortage" ${defaultType === 'wrong_shortage' ? 'selected' : ''}>Eksik Mesai Hatalı İşlenmiş</option>
-            <option value="marked_absent" ${defaultType === 'marked_absent' ? 'selected' : ''}>Geldiğim Gün Yok Görünüyor</option>
-            <option value="other">Diğer İtiraz</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Mesai Tipi</label>
-          <select id="cl-status" class="select">
-            <option value="overtime">Normal Fazla Mesai (1x)</option>
-            <option value="holiday_work">Bayram / Resmi Tatil Mesaisi (${state.overtimeRate.holiday_multiplier}x)</option>
-            <option value="normal">Normal Vardiya (Mesaisiz)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Çalışılan Ekstra Saat</label>
-          <div class="chip-row" style="margin-bottom:8px;">
-            ${[1, 2, 3, 4, 6, 8].map((h) => `<button type="button" class="chip cl-hr-chip" data-hr="${h}">+${h} saat</button>`).join('')}
-          </div>
-          <input type="number" step="0.5" min="0" max="24" id="cl-hours" class="input tabular" value="2" placeholder="Örn: 2 veya 3.5" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Açıklama (Yapılan iş / neden)</label>
-          <textarea id="cl-reason" class="textarea" placeholder="Örn: Konkasör arızası nedeniyle 20:00'ye kadar çalışıldı" required></textarea>
-        </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="m-cancel">Vazgeç</button>
-          <button type="submit" class="btn btn-primary">Yönetici ve Çavuş'a Gönder</button>
-        </div>
-      </form>
-    `);
-
-    document.getElementById('m-close').onclick = closeModal;
-    document.getElementById('m-cancel').onclick = closeModal;
-    document.querySelectorAll('.cl-hr-chip').forEach((c) => {
-      c.addEventListener('click', () => {
-        document.getElementById('cl-hours').value = c.dataset.hr;
-      });
-    });
-
-    document.getElementById('claim-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      try {
-        await api('/api/objections', {
-          method: 'POST',
-          body: {
-            work_date: document.getElementById('cl-date').value,
-            objection_type: document.getElementById('cl-type').value,
-            requested_status: document.getElementById('cl-status').value,
-            requested_hours: document.getElementById('cl-hours').value,
-            reason: document.getElementById('cl-reason').value.trim()
-          }
-        });
-        closeModal();
-        showToast('Bildiriminiz Yönetici ve Çavuş onayına gönderildi.', 'success');
-        await refreshPendingCount();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    });
-  }
-
-  // =========================================================================
-  // 2. MANAGER & FOREMAN VIEW — Aktif Takvim & Hızlı Günlük Giriş (20 Kişi)
-  // =========================================================================
-  function renderManagerCalendarView() {
+  function renderManagerToday() {
     const data = state.shiftData;
     const workers = data.workers || [];
     const shifts = data.shifts || [];
@@ -766,127 +509,187 @@
       byDate[sh.work_date].push(sh);
     });
 
-    const totalDays = daysInMonth(state.selectedMonth);
-    const offset = firstWeekdayMondayIndex(state.selectedMonth);
-    const [yr, mo] = state.selectedMonth.split('-');
-
-    let cellsHtml = '';
-    for (let i = 0; i < offset; i++) cellsHtml += '<div class="cal-cell empty"></div>';
-    for (let d = 1; d <= totalDays; d++) {
-      const iso = `${yr}-${mo}-${String(d).padStart(2, '0')}`;
-      const wd = (offset + d - 1) % 7;
-      const isWeekend = wd >= 5;
-      const dayShifts = byDate[iso] || [];
-      const presentCount = dayShifts.filter((x) => ['normal', 'overtime', 'shortage', 'holiday_work'].includes(x.status)).length;
-      const otCount = dayShifts.filter((x) => x.overtime_hours > 0).length;
-      const isSelected = iso === state.selectedDate;
-      const isToday = iso === state.today;
-
-      cellsHtml += `
-        <button type="button" class="cal-cell ${isWeekend ? 'weekend' : ''} ${isSelected ? 'selected' : ''} ${isToday ? 'today' : ''}" data-date="${iso}">
-          <span class="cal-day-num tabular">${d}</span>
-          <div style="display:flex;flex-direction:column;gap:2px;">
-            ${presentCount > 0 ? `<span class="cal-pill pill-normal tabular">${presentCount} kişi</span>` : '<span class="cal-pill pill-muted">—</span>'}
-            ${otCount > 0 ? `<span class="cal-pill pill-overtime tabular">${otCount} mesai</span>` : ''}
-          </div>
-        </button>
-      `;
-    }
-
-    // Build draft for selected date
     const dayShiftMap = {};
     (byDate[state.selectedDate] || []).forEach((sh) => { dayShiftMap[sh.user_id] = sh; });
     state.bulkDraft = {};
+    state.draftDirty = false;
     workers.forEach((w) => {
       const ex = dayShiftMap[w.id];
       state.bulkDraft[w.id] = ex
-        ? { status: ex.status, overtime_hours: ex.overtime_hours, note: ex.note || '' }
+        ? { status: ex.status, overtime_hours: Number(ex.overtime_hours || 0), note: ex.note || '' }
         : { status: 'none', overtime_hours: 0, note: '' };
     });
 
+    renderHeader(
+      'Günlük Yoklama',
+      '',
+      `<button type="button" class="month-pill-btn" id="btn-pick-month">${esc(fmtMonthTr(state.selectedMonth))} ▾</button>`
+    );
+    document.getElementById('btn-pick-month').onclick = () => openMonthPickerSheet(byDate);
+
+    const weekDays = weekDatesAround(state.selectedDate);
+    const weekHtml = weekDays.map((d) => {
+      const ds = byDate[d.iso] || [];
+      const hasPresent = ds.some((x) => isPresentStatus(x.status));
+      const hasOt = ds.some((x) => Number(x.overtime_hours || 0) > 0);
+      const cls = [
+        'day-pill',
+        d.iso === state.selectedDate ? 'selected' : '',
+        d.iso === state.today ? 'today' : '',
+        hasOt ? 'has-ot' : (hasPresent ? 'has-data' : '')
+      ].join(' ');
+      return `
+        <button type="button" class="${cls}" data-iso="${d.iso}">
+          <span class="dp-wd">${d.wd}</span>
+          <span class="dp-num tabular">${d.dayNum}</span>
+          <span class="dp-dot"></span>
+        </button>
+      `;
+    }).join('');
+
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      ${buildMonthToolbarHtml(`
-        <button type="button" class="btn btn-secondary btn-sm" id="btn-go-puantaj">Aylık Puantaj & Paylaş</button>
-      `)}
-
-      <div class="cal-layout">
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">Aktif Takvim (${workers.length} Kişi)</h2>
-              <div class="card-subtitle">Hızlı vardiya ve mesai girişi yapmak için takvimden bir gün seçin</div>
-            </div>
-          </div>
-          <div class="cal-weekdays">
-            ${WEEKDAYS_TR.map((w) => `<div class="cal-weekday">${w}</div>`).join('')}
-          </div>
-          <div class="cal-grid" id="mgr-cal-grid">
-            ${cellsHtml}
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="card-header">
-            <div>
-              <h2 class="card-title">${esc(fmtDateTr(state.selectedDate))}</h2>
-              <div class="card-subtitle">Tek tıkla vardiya & mesai işaretle</div>
-            </div>
-            ${!closed
-              ? `<button type="button" class="btn btn-secondary btn-sm" id="btn-mark-all-normal">Herkesi Geldi İşaretle</button>`
-              : `<span class="status-badge status-closed">Kilitli</span>`
-            }
-          </div>
-
-          <div id="quick-list" class="quick-list"></div>
-
-          ${!closed
-            ? `
-              <div style="margin-top:14px;display:flex;justify-content:flex-end;gap:8px;">
-                <button type="button" class="btn btn-primary btn-block" id="btn-save-day">
-                  ${esc(fmtDateTr(state.selectedDate))} Kayıtlarını Kaydet
-                </button>
-              </div>
-            `
-            : ''
-          }
-        </div>
+      <div class="week-strip-wrap">
+        <button type="button" class="week-arrow" id="btn-prev-week" title="Önceki hafta">‹</button>
+        <div class="week-strip" id="week-strip">${weekHtml}</div>
+        <button type="button" class="week-arrow" id="btn-next-week" title="Sonraki hafta">›</button>
       </div>
+
+      <div class="today-bar">
+        <div class="today-count tabular" id="today-present-count">0 / ${workers.length} Geldi</div>
+        ${!closed
+          ? `<button type="button" class="btn btn-emerald-soft btn-sm" id="btn-mark-all">Tümünü Geldi İşaretle</button>`
+          : `<span class="status-badge badge-closed">Ay Kesildi (Kilitli)</span>`
+        }
+      </div>
+
+      <div id="today-worker-list" class="worker-list"></div>
     `;
 
-    bindMonthNav();
-    document.getElementById('btn-go-puantaj').onclick = async () => {
-      state.tab = 'puantaj';
-      renderNav();
-      await loadCurrentTab();
-    };
-
-    document.querySelectorAll('#mgr-cal-grid .cal-cell[data-date]').forEach((btn) => {
-      btn.addEventListener('click', () => {
-        state.selectedDate = btn.dataset.date;
-        renderManagerCalendarView();
-      });
+    document.getElementById('btn-prev-week').onclick = () => selectManagerDate(addDaysIso(state.selectedDate, -7));
+    document.getElementById('btn-next-week').onclick = () => selectManagerDate(addDaysIso(state.selectedDate, 7));
+    document.querySelectorAll('#week-strip .day-pill').forEach((btn) => {
+      btn.addEventListener('click', () => selectManagerDate(btn.dataset.iso));
     });
 
-    renderQuickList(workers, closed);
-
-    const markAllBtn = document.getElementById('btn-mark-all-normal');
-    if (markAllBtn) {
-      markAllBtn.addEventListener('click', () => {
+    const markAll = document.getElementById('btn-mark-all');
+    if (markAll) {
+      markAll.onclick = () => {
         workers.forEach((w) => {
           if (state.bulkDraft[w.id].status === 'none') {
             state.bulkDraft[w.id] = { status: 'normal', overtime_hours: 0, note: '' };
           }
         });
-        renderQuickList(workers, closed);
-      });
+        state.draftDirty = true;
+        renderTodayWorkerRows(workers, closed);
+      };
     }
 
-    const saveDayBtn = document.getElementById('btn-save-day');
-    if (saveDayBtn) {
-      saveDayBtn.addEventListener('click', async () => {
-        saveDayBtn.disabled = true;
-        saveDayBtn.textContent = 'Kaydediliyor...';
+    renderTodayWorkerRows(workers, closed);
+  }
+
+  async function selectManagerDate(iso) {
+    state.selectedDate = iso;
+    const newMonth = iso.slice(0, 7);
+    if (newMonth !== state.selectedMonth) {
+      state.selectedMonth = newMonth;
+      await loadCurrentTab();
+    } else {
+      renderManagerToday();
+    }
+  }
+
+  function renderTodayWorkerRows(workers, closed) {
+    const presentCount = workers.filter((w) => isPresentStatus(state.bulkDraft[w.id]?.status)).length;
+    const countEl = document.getElementById('today-present-count');
+    if (countEl) countEl.textContent = `${presentCount} / ${workers.length} Geldi`;
+
+    const list = document.getElementById('today-worker-list');
+    list.innerHTML = workers.map((w) => {
+      const d = state.bulkDraft[w.id];
+      const on = isPresentStatus(d.status);
+      let pillText = '+ Mesai';
+      let pillCls = '';
+      if (d.status === 'overtime') {
+        pillText = `+${fmtHours(d.overtime_hours)} sa`;
+        pillCls = 'has-ot';
+      } else if (d.status === 'holiday_work') {
+        pillText = `Bayram +${fmtHours(d.overtime_hours)}`;
+        pillCls = 'has-holiday';
+      } else if (d.status === 'shortage') {
+        pillText = `${fmtHours(d.overtime_hours)} sa`;
+        pillCls = 'has-shortage';
+      } else if (d.status === 'leave') {
+        pillText = 'İzinli';
+        pillCls = 'has-leave';
+      } else if (d.status === 'absent') {
+        pillText = 'Gelmedi';
+        pillCls = 'has-absent';
+      }
+
+      return `
+        <div class="worker-card" data-uid="${w.id}">
+          <div class="worker-card-info" data-act="sheet">
+            <div class="worker-card-name">${esc(w.full_name)} ${renderEmpDot(w)}</div>
+            <div class="worker-card-sub">${esc(w.title)}${d.note ? ` • ${esc(d.note)}` : ''}</div>
+          </div>
+          ${!closed ? `
+            <div class="worker-card-actions">
+              <button type="button" class="geldi-toggle ${on ? 'on' : ''}" data-act="toggle" aria-pressed="${on}">
+                <span>Geldi</span>
+                <span class="knob"></span>
+              </button>
+              <button type="button" class="ot-pill-btn tabular ${pillCls}" data-act="sheet">
+                ${pillText}
+              </button>
+            </div>
+          ` : `
+            <span class="status-badge ${on ? 'badge-open' : 'badge-muted'}">
+              ${d.status === 'none' ? 'Girilmedi' : (pillCls ? pillText : 'Geldi')}
+            </span>
+          `}
+        </div>
+      `;
+    }).join('');
+
+    if (!closed) {
+      list.querySelectorAll('.worker-card').forEach((card) => {
+        const uid = Number(card.dataset.uid);
+        const worker = workers.find((x) => x.id === uid);
+        card.querySelector('[data-act="toggle"]').addEventListener('click', () => {
+          const cur = state.bulkDraft[uid];
+          if (isPresentStatus(cur.status)) {
+            state.bulkDraft[uid] = { status: 'none', overtime_hours: 0, note: '' };
+          } else {
+            state.bulkDraft[uid] = { status: 'normal', overtime_hours: 0, note: cur.note || '' };
+          }
+          state.draftDirty = true;
+          renderTodayWorkerRows(workers, closed);
+        });
+        card.querySelectorAll('[data-act="sheet"]').forEach((el) => {
+          el.addEventListener('click', () => {
+            openQuickShiftSheet(worker, state.selectedDate, state.bulkDraft[uid], (updated) => {
+              state.bulkDraft[uid] = updated;
+              state.draftDirty = true;
+              renderTodayWorkerRows(workers, closed);
+            });
+          });
+        });
+      });
+
+      const label = state.draftDirty
+        ? `${fmtDayShortTr(state.selectedDate)} Kayıtlarını Kaydet •`
+        : `${fmtDayShortTr(state.selectedDate)} Kayıtlarını Kaydet`;
+      setStickyCta(`
+        <button type="button" class="btn btn-primary btn-block btn-lg" id="btn-save-today">
+          ${esc(label)}
+        </button>
+      `);
+
+      document.getElementById('btn-save-today').onclick = async () => {
+        const btn = document.getElementById('btn-save-today');
+        btn.disabled = true;
+        btn.textContent = 'Kaydediliyor...';
         try {
           const entries = workers.map((w) => ({
             user_id: w.id,
@@ -898,505 +701,471 @@
             method: 'POST',
             body: { work_date: state.selectedDate, entries }
           });
-          showToast(`${fmtDateTr(state.selectedDate)} kaydedildi (${res.saved_count} değişiklik loglandı).`, 'success');
+          state.draftDirty = false;
+          showToast(`${fmtDayShortTr(state.selectedDate)} kaydedildi (${res.saved_count} işlem).`, 'success');
           await loadCurrentTab();
         } catch (err) {
           showToast(err.message, 'error');
-          saveDayBtn.disabled = false;
-          saveDayBtn.textContent = `${fmtDateTr(state.selectedDate)} Kayıtlarını Kaydet`;
+          btn.disabled = false;
+          btn.textContent = `${fmtDayShortTr(state.selectedDate)} Kayıtlarını Kaydet`;
         }
-      });
+      };
+    } else {
+      setStickyCta('');
     }
   }
 
-  function renderQuickList(workers, closed) {
-    const container = document.getElementById('quick-list');
-    container.innerHTML = workers.map((w) => {
-      const d = state.bulkDraft[w.id];
-      const badge = d.status === 'none'
-        ? '<span class="cal-pill pill-muted">Girilmedi</span>'
-        : d.status === 'overtime'
-          ? `<span class="cal-pill pill-overtime tabular">+${fmtHours(d.overtime_hours)} sa</span>`
-          : d.status === 'holiday_work'
-            ? `<span class="cal-pill pill-holiday tabular">Bayram +${fmtHours(d.overtime_hours)} sa</span>`
-            : d.status === 'shortage'
-              ? `<span class="cal-pill pill-shortage tabular">${fmtHours(d.overtime_hours)} sa</span>`
-              : `<span class="cal-pill ${STATUS_META[d.status]?.pill || 'pill-muted'}">${STATUS_META[d.status]?.label || d.status}</span>`;
+  // --- Quick Shift Bottom Sheet (Mockup B) ---
+  function openQuickShiftSheet(worker, workDate, existing, onApply, directSave = false) {
+    let statusGroup = 'present'; // 'present' | 'leave' | 'absent'
+    let hours = 0;
+    let isHoliday = false;
+    let isShortage = false;
+    let customMode = false;
 
-      return `
-        <div class="quick-row" data-uid="${w.id}">
-          <div class="quick-row-head">
+    if (existing?.status === 'leave') statusGroup = 'leave';
+    else if (existing?.status === 'absent') statusGroup = 'absent';
+    else if (existing?.status === 'holiday_work') {
+      statusGroup = 'present';
+      isHoliday = true;
+      hours = Math.abs(Number(existing.overtime_hours || 4));
+      if (![0, 1, 2, 3, 4].includes(hours)) customMode = true;
+    } else if (existing?.status === 'shortage') {
+      statusGroup = 'present';
+      isShortage = true;
+      hours = Math.abs(Number(existing.overtime_hours || 1));
+      customMode = true;
+    } else if (existing?.status === 'overtime') {
+      statusGroup = 'present';
+      hours = Math.abs(Number(existing.overtime_hours || 2));
+      if (![0, 1, 2, 3, 4].includes(hours)) customMode = true;
+    }
+
+    const noteVal = existing?.note || '';
+
+    function renderSheet() {
+      const showPresentOpts = statusGroup === 'present';
+      openSheet(`
+        <div class="sheet-header">
+          <div>
+            <h3 class="sheet-title">${esc(worker.full_name)}</h3>
+            <div class="sheet-sub">${esc(worker.title)} • ${esc(fmtDateWithWeekdayTr(workDate))}</div>
+          </div>
+          <button type="button" class="sheet-close" id="sh-close">✕</button>
+        </div>
+
+        <div class="form-group">
+          <div class="sheet-section-head">
+            <span class="sheet-section-label">Durum</span>
+          </div>
+          <div class="segmented-control">
+            <button type="button" class="seg-btn ${statusGroup === 'present' ? 'active-emerald' : ''}" data-sg="present">Geldi</button>
+            <button type="button" class="seg-btn ${statusGroup === 'leave' ? 'active-sky' : ''}" data-sg="leave">İzinli</button>
+            <button type="button" class="seg-btn ${statusGroup === 'absent' ? 'active-rose' : ''}" data-sg="absent">Gelmedi</button>
+          </div>
+        </div>
+
+        ${showPresentOpts ? `
+          <div class="form-group">
+            <div class="sheet-section-head">
+              <span class="sheet-section-label">Fazla Mesai Saati</span>
+              <button type="button" class="btn btn-sm ${customMode ? 'btn-primary' : 'btn-secondary'}" id="sh-custom-toggle">
+                ${customMode ? 'Özel Saat ✓' : 'Diğer'}
+              </button>
+            </div>
+            <div class="hour-grid">
+              ${[0, 1, 2, 3, 4].map((h) => `
+                <button type="button" class="hour-tile tabular ${!customMode && !isShortage && hours === h ? 'active' : ''}" data-hr="${h}">
+                  ${h === 0 ? '0' : `+${h} sa`}
+                </button>
+              `).join('')}
+            </div>
+
+            ${customMode ? `
+              <div class="form-row-2" style="margin-top:10px;">
+                <div>
+                  <label class="form-label">Saat Miktarı</label>
+                  <input type="number" step="0.5" min="0.5" max="24" id="sh-custom-hr" class="input tabular" value="${hours || 5}" />
+                </div>
+                <div>
+                  <label class="form-label">Tür</label>
+                  <select id="sh-custom-kind" class="select">
+                    <option value="overtime" ${!isShortage ? 'selected' : ''}>Fazla Mesai (+)</option>
+                    <option value="shortage" ${isShortage ? 'selected' : ''}>Eksik Mesai (-)</option>
+                  </select>
+                </div>
+              </div>
+            ` : ''}
+          </div>
+
+          <div class="switch-row">
             <div>
-              <div class="worker-name">${esc(w.full_name)} ${renderEmpBadge(w)}</div>
-              <div class="worker-place">${esc(w.title)}</div>
+              <div class="sheet-section-label">Bayram / Resmi Tatil (${state.overtimeRate.holiday_multiplier}x)</div>
+              <div class="card-sub">Bayram çarpanı ile hesaplanır</div>
             </div>
-            ${badge}
+            <label class="switch">
+              <input type="checkbox" id="sh-holiday" ${isHoliday ? 'checked' : ''} />
+              <span class="switch-slider"></span>
+            </label>
           </div>
-          ${!closed ? `
-            <div class="chip-row">
-              <button type="button" class="chip ${d.status === 'normal' ? 'active-normal' : ''}" data-act="normal">Geldi</button>
-              <button type="button" class="chip ${d.status === 'overtime' && d.overtime_hours === 1 ? 'active-overtime' : ''}" data-act="ot" data-hr="1">+1 sa</button>
-              <button type="button" class="chip ${d.status === 'overtime' && d.overtime_hours === 2 ? 'active-overtime' : ''}" data-act="ot" data-hr="2">+2 sa</button>
-              <button type="button" class="chip ${d.status === 'overtime' && d.overtime_hours === 3 ? 'active-overtime' : ''}" data-act="ot" data-hr="3">+3 sa</button>
-              <button type="button" class="chip ${d.status === 'overtime' && d.overtime_hours === 4 ? 'active-overtime' : ''}" data-act="ot" data-hr="4">+4 sa</button>
-              <button type="button" class="chip ${d.status === 'holiday_work' ? 'active-holiday' : ''}" data-act="holiday">Bayram</button>
-              <button type="button" class="chip ${d.status === 'shortage' ? 'active-shortage' : ''}" data-act="shortage">-1 sa</button>
-              <button type="button" class="chip ${d.status === 'leave' ? 'active-leave' : ''}" data-act="leave">İzin</button>
-              <button type="button" class="chip ${d.status === 'absent' ? 'active-absent' : ''}" data-act="absent">Yok</button>
-              <button type="button" class="chip" data-act="custom" title="Özel saat ve not">Detay…</button>
-            </div>
-          ` : ''}
+        ` : ''}
+
+        <div class="form-group">
+          <input type="text" id="sh-note" class="input" value="${esc(noteVal)}" placeholder="Kısa not (isteğe bağlı)..." />
         </div>
-      `;
-    }).join('');
 
-    if (closed) return;
+        <button type="button" class="btn btn-primary btn-block btn-lg" id="sh-apply">
+          ${directSave ? 'Kaydet' : 'Uygula'}
+        </button>
 
-    container.querySelectorAll('.quick-row').forEach((row) => {
-      const uid = Number(row.dataset.uid);
-      const worker = workers.find((x) => x.id === uid);
-      row.querySelectorAll('.chip').forEach((chip) => {
-        chip.addEventListener('click', () => {
-          const act = chip.dataset.act;
-          const cur = state.bulkDraft[uid];
-          if (act === 'normal') {
-            state.bulkDraft[uid] = { status: cur.status === 'normal' ? 'none' : 'normal', overtime_hours: 0, note: cur.note };
-          } else if (act === 'ot') {
-            const hr = Number(chip.dataset.hr);
-            state.bulkDraft[uid] = { status: 'overtime', overtime_hours: hr, note: cur.note };
-          } else if (act === 'holiday') {
-            const nextHr = cur.status === 'holiday_work' ? (cur.overtime_hours === 8 ? 4 : 8) : 8;
-            state.bulkDraft[uid] = { status: 'holiday_work', overtime_hours: nextHr, note: cur.note || 'Bayram / Resmi Tatil' };
-          } else if (act === 'shortage') {
-            state.bulkDraft[uid] = { status: 'shortage', overtime_hours: -1, note: cur.note };
-          } else if (act === 'leave') {
-            state.bulkDraft[uid] = { status: 'leave', overtime_hours: 0, note: cur.note };
-          } else if (act === 'absent') {
-            state.bulkDraft[uid] = { status: 'absent', overtime_hours: 0, note: cur.note };
-          } else if (act === 'custom') {
-            openSingleShiftModal(worker, state.selectedDate, cur);
-            return;
-          }
-          renderQuickList(workers, closed);
-        });
+        ${existing && existing.status && existing.status !== 'none' ? `
+          <button type="button" class="btn btn-ghost btn-block btn-sm" id="sh-clear" style="margin-top:6px;color:var(--rose);">
+            Bu Günün Kaydını Temizle
+          </button>
+        ` : ''}
+      `);
+
+      document.getElementById('sh-close').onclick = closeSheet;
+      document.querySelectorAll('[data-sg]').forEach((btn) => {
+        btn.onclick = () => {
+          statusGroup = btn.dataset.sg;
+          renderSheet();
+        };
       });
-    });
-  }
 
-  function openSingleShiftModal(worker, workDate, existing) {
-    const st = existing?.status && existing.status !== 'none' ? existing.status : 'normal';
-    const hrs = Math.abs(existing?.overtime_hours || 0);
-    openModal(`
-      <div class="modal-header">
-        <h3 class="modal-title">${esc(worker.full_name)} — ${esc(fmtDateTr(workDate))}</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
-      </div>
-      <div style="font-size:12.5px;color:var(--muted);margin-bottom:14px;">${esc(worker.title)}</div>
-      <form id="single-shift-form">
-        <div class="form-group">
-          <label class="form-label">Vardiya Durumu</label>
-          <select id="ss-status" class="select">
-            <option value="normal" ${st === 'normal' ? 'selected' : ''}>Normal Vardiya (Geldi)</option>
-            <option value="overtime" ${st === 'overtime' ? 'selected' : ''}>Fazla Mesai (+saat)</option>
-            <option value="holiday_work" ${st === 'holiday_work' ? 'selected' : ''}>Bayram / Resmi Tatil Mesaisi (${state.overtimeRate.holiday_multiplier}x)</option>
-            <option value="shortage" ${st === 'shortage' ? 'selected' : ''}>Eksik Mesai (-saat)</option>
-            <option value="leave" ${st === 'leave' ? 'selected' : ''}>İzinli / Raporlu</option>
-            <option value="absent" ${st === 'absent' ? 'selected' : ''}>Gelmedi (Devamsız)</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Mesai Saati (Fazla / Bayram / Eksik için)</label>
-          <input type="number" step="0.5" min="0" max="24" id="ss-hours" class="input tabular" value="${hrs || 2}" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Açıklama (İsteğe bağlı)</label>
-          <input type="text" id="ss-note" class="input" value="${esc(existing?.note || '')}" placeholder="Örn: Konkasör bakımı, mıcır sevkiyatı..." />
-        </div>
-        <div class="modal-footer" style="justify-content:space-between;">
-          <button type="button" class="btn btn-ghost btn-sm" id="ss-delete" style="color:var(--rose);">Kaydı Sil</button>
-          <div style="display:flex;gap:8px;">
-            <button type="button" class="btn btn-secondary" id="m-cancel">İptal</button>
-            <button type="submit" class="btn btn-primary">Kaydet</button>
-          </div>
-        </div>
-      </form>
-    `);
-
-    document.getElementById('m-close').onclick = closeModal;
-    document.getElementById('m-cancel').onclick = closeModal;
-
-    document.getElementById('ss-delete').onclick = async () => {
-      try {
-        await api('/api/shifts', { method: 'DELETE', body: { user_id: worker.id, work_date: workDate } });
-        closeModal();
-        showToast('Vardiya kaydı silindi ve loglandı.', 'success');
-        await loadCurrentTab();
-      } catch (err) {
-        showToast(err.message, 'error');
+      const customBtn = document.getElementById('sh-custom-toggle');
+      if (customBtn) {
+        customBtn.onclick = () => {
+          customMode = !customMode;
+          if (!customMode) isShortage = false;
+          renderSheet();
+        };
       }
-    };
 
-    document.getElementById('single-shift-form').onsubmit = async (e) => {
-      e.preventDefault();
-      try {
-        await api('/api/shifts', {
-          method: 'POST',
-          body: {
-            user_id: worker.id,
-            work_date: workDate,
-            status: document.getElementById('ss-status').value,
-            overtime_hours: document.getElementById('ss-hours').value,
-            note: document.getElementById('ss-note').value.trim()
-          }
-        });
-        closeModal();
-        showToast('Vardiya kaydı güncellendi ve loglandı.', 'success');
-        await loadCurrentTab();
-      } catch (err) {
-        showToast(err.message, 'error');
-      }
-    };
-  }
-
-  // =========================================================================
-  // 3. PUANTAJ & WHATSAPP / DOCX / EXCEL EXPORT VIEW
-  // =========================================================================
-  function renderPuantajView() {
-    const data = state.shiftData;
-    const workers = data.workers || [];
-    const summary = data.summary || [];
-    const shifts = data.shifts || [];
-    const totalDays = daysInMonth(state.selectedMonth);
-    const [yr, mo] = state.selectedMonth.split('-');
-
-    const shiftMap = {};
-    shifts.forEach((sh) => { shiftMap[`${sh.user_id}_${sh.work_date}`] = sh; });
-
-    const main = document.getElementById('main-content');
-    main.innerHTML = `
-      ${buildMonthToolbarHtml(`
-        <a href="/api/months/${encodeURIComponent(state.selectedMonth)}/export.docx" class="btn btn-primary btn-sm">Word (.docx) İndir</a>
-        <a href="/api/months/${encodeURIComponent(state.selectedMonth)}/export.xlsx" class="btn btn-emerald btn-sm">Excel (.xlsx) İndir</a>
-        <button type="button" class="btn btn-amber btn-sm" id="btn-wa-share">WhatsApp Paylaş (.docx)</button>
-        <button type="button" class="btn btn-secondary btn-sm" onclick="window.print()">Yazdır</button>
-      `)}
-
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Aylık Personel Puantaj Özeti — ${esc(fmtMonthTr(state.selectedMonth))}</h2>
-            <div class="card-subtitle">Word (.docx) ve Excel (.xlsx) çıktılarında belediye muhasebesi için TC Kimlik No ve tarih bazlı mesai listesi yer alır</div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Ad Soyad & Çalışma Yeri</th>
-                <th>Çalışılan Gün</th>
-                <th>Fazla Mesai</th>
-                <th>Eksik Mesai</th>
-                <th>Net Mesai</th>
-                <th>İzin</th>
-                <th>Yok</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${summary.map((r, idx) => `
-                <tr>
-                  <td class="tabular">${idx + 1}</td>
-                  <td>
-                    <div class="worker-name">${esc(r.full_name)} ${renderEmpBadge(r)}</div>
-                    <div class="worker-place">${esc(r.title)}</div>
-                  </td>
-                  <td class="tabular"><strong>${r.days_worked}</strong> gün</td>
-                  <td class="tabular" style="color:var(--amber);font-weight:700;">+${fmtHours(r.overtime_hours)} sa</td>
-                  <td class="tabular" style="color:var(--rose);">${r.shortage_hours > 0 ? '-' + fmtHours(r.shortage_hours) + ' sa' : '0'}</td>
-                  <td class="tabular"><strong>${r.net_overtime_hours >= 0 ? '+' : ''}${fmtHours(r.net_overtime_hours)} sa</strong></td>
-                  <td class="tabular">${r.leave_days}</td>
-                  <td class="tabular">${r.absent_days}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card no-print">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Günlük Takvim Matrisi (Tıklayarak Düzenle)</h2>
-            <div class="card-subtitle">G: Geldi • +X: Fazla Mesai • B+X: Bayram/Tatil • -X: Eksik • İZ: İzin • Y: Gelmedi</div>
-          </div>
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th class="sticky-col">Personel</th>
-                ${Array.from({ length: totalDays }, (_, i) => `<th style="text-align:center;">${i + 1}</th>`).join('')}
-              </tr>
-            </thead>
-            <tbody>
-              ${workers.map((w) => `
-                <tr>
-                  <td class="sticky-col">
-                    <div class="worker-name">${esc(w.full_name)}</div>
-                  </td>
-                  ${Array.from({ length: totalDays }, (_, i) => {
-                    const iso = `${yr}-${mo}-${String(i + 1).padStart(2, '0')}`;
-                    const sh = shiftMap[`${w.id}_${iso}`];
-                    let text = '·';
-                    let bg = '';
-                    if (sh) {
-                      if (sh.status === 'normal') { text = 'G'; bg = 'background:var(--emerald-soft);color:var(--emerald);'; }
-                      else if (sh.status === 'overtime') { text = '+' + fmtHours(sh.overtime_hours); bg = 'background:var(--amber-soft);color:#92400E;'; }
-                      else if (sh.status === 'holiday_work') { text = 'B+' + fmtHours(sh.overtime_hours); bg = 'background:var(--holiday-soft);color:#9A3412;'; }
-                      else if (sh.status === 'shortage') { text = fmtHours(sh.overtime_hours); bg = 'background:var(--rose-soft);color:var(--rose);'; }
-                      else if (sh.status === 'leave') { text = 'İZ'; bg = 'background:var(--sky-soft);color:var(--sky);'; }
-                      else if (sh.status === 'absent') { text = 'Y'; bg = 'background:var(--rose-soft);color:var(--rose);'; }
-                    }
-                    return `<td class="matrix-cell tabular" style="${bg}" data-uid="${w.id}" data-date="${iso}">${text}</td>`;
-                  }).join('')}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    `;
-
-    bindMonthNav();
-
-    // WhatsApp Share (.docx)
-    document.getElementById('btn-wa-share').addEventListener('click', async () => {
-      const month = state.selectedMonth;
-      const docxUrl = `/api/months/${encodeURIComponent(month)}/export.docx`;
-      const filename = `ilgin-tasocagi-mesai-${month}.docx`;
-      const textLines = [
-        `*Ilgın Belediyesi Fen İşleri — Taş Ocağı Mesai Listesi (${fmtMonthTr(month)})*`,
-        ...summary
-          .filter((r) => r.net_overtime_hours !== 0)
-          .map((r) => `• ${r.full_name}: ${r.net_overtime_hours > 0 ? '+' : ''}${fmtHours(r.net_overtime_hours)} saat`)
-      ];
-      const shareText = textLines.join('\n');
-
-      try {
-        const resp = await fetch(docxUrl, { credentials: 'same-origin' });
-        const blob = await resp.blob();
-        const file = new File([blob], filename, {
-          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
-        });
-
-        if (navigator.canShare && navigator.canShare({ files: [file] })) {
-          await navigator.share({
-            title: `Taş Ocağı Mesai Listesi (${fmtMonthTr(month)})`,
-            text: shareText,
-            files: [file]
-          });
-          return;
-        }
-        // Fallback for desktop: download .docx + open WhatsApp web with summary text
-        const a = document.createElement('a');
-        a.href = URL.createObjectURL(blob);
-        a.download = filename;
-        a.click();
-        window.open(`https://wa.me/?text=${encodeURIComponent(shareText + '\n\n(Detaylı TC ve tarih listesi .docx dosyası indirildi, sohbete ekleyebilirsiniz.)')}`, '_blank');
-        showToast('.docx indirildi ve WhatsApp paylaşım ekranı açıldı.', 'success');
-      } catch (err) {
-        if (err.name !== 'AbortError') showToast('Paylaşım sırasında hata oluştu.', 'error');
-      }
-    });
-
-    if (!data.month_closed) {
-      document.querySelectorAll('.matrix-cell').forEach((cell) => {
-        cell.addEventListener('click', () => {
-          const uid = Number(cell.dataset.uid);
-          const iso = cell.dataset.date;
-          const worker = workers.find((x) => x.id === uid);
-          const ex = shiftMap[`${uid}_${iso}`];
-          openSingleShiftModal(worker, iso, ex);
-        });
+      document.querySelectorAll('.hour-tile').forEach((tile) => {
+        tile.onclick = () => {
+          hours = Number(tile.dataset.hr);
+          customMode = false;
+          isShortage = false;
+          renderSheet();
+        };
       });
-    }
-  }
 
-  // =========================================================================
-  // 4. OBJECTIONS & OVERTIME CLAIMS VIEW (Dual Yönetici + Çavuş Coordination)
-  // =========================================================================
-  function renderObjectionsView() {
-    const isManager = state.user.role === 'admin' || state.user.role === 'foreman';
-    const items = state.objections || [];
+      const holInput = document.getElementById('sh-holiday');
+      if (holInput) {
+        holInput.onchange = () => {
+          isHoliday = holInput.checked;
+          if (isHoliday && hours === 0) hours = 8;
+        };
+      }
 
-    const main = document.getElementById('main-content');
-    main.innerHTML = `
-      <div class="card">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">${isManager ? 'Onay Bekleyen Mesai Bildirimleri & İtirazlar' : 'Mesai Bildirimlerim & İtirazlarım'}</h2>
-            <div class="card-subtitle">
-              ${isManager
-                ? 'Her talep hem Yönetici hem Çavuş ekranına düşer. Görüş notu ekleyip ortak kararla onaylayabilir veya reddedebilirsiniz.'
-                : 'Gönderdiğiniz mesai bildirimleri Yönetici veya Çavuş onayladığında anında aylık toplamınıza eklenir.'}
-            </div>
-          </div>
-          ${!isManager
-            ? `<button type="button" class="btn btn-amber btn-sm" id="btn-new-claim-tab">+ Mesai Bildir</button>`
-            : ''
+      const clearBtn = document.getElementById('sh-clear');
+      if (clearBtn) {
+        clearBtn.onclick = async () => {
+          if (directSave) {
+            try {
+              await api('/api/shifts', { method: 'DELETE', body: { user_id: worker.id, work_date: workDate } });
+              closeSheet();
+              showToast('Kayıt silindi.', 'success');
+              if (onApply) onApply(null);
+            } catch (err) {
+              showToast(err.message, 'error');
+            }
+          } else {
+            closeSheet();
+            if (onApply) onApply({ status: 'none', overtime_hours: 0, note: '' });
           }
-        </div>
+        };
+      }
 
-        ${items.length === 0
-          ? '<div style="padding:24px;text-align:center;color:var(--muted);">Henüz kayıtlı mesai bildirimi veya itiraz bulunmuyor.</div>'
-          : items.map((o) => renderObjectionCard(o, isManager)).join('')
+      document.getElementById('sh-apply').onclick = async () => {
+        const note = (document.getElementById('sh-note')?.value || '').trim();
+        let finalStatus = 'normal';
+        let finalHours = 0;
+
+        if (statusGroup === 'leave') {
+          finalStatus = 'leave';
+        } else if (statusGroup === 'absent') {
+          finalStatus = 'absent';
+        } else {
+          if (customMode) {
+            const val = Number(document.getElementById('sh-custom-hr')?.value || 0);
+            const kind = document.getElementById('sh-custom-kind')?.value || 'overtime';
+            if (kind === 'shortage') {
+              finalStatus = 'shortage';
+              finalHours = -Math.abs(val || 1);
+            } else if (isHoliday) {
+              finalStatus = 'holiday_work';
+              finalHours = Math.abs(val || 8);
+            } else {
+              finalStatus = val > 0 ? 'overtime' : 'normal';
+              finalHours = Math.abs(val);
+            }
+          } else if (isHoliday) {
+            finalStatus = 'holiday_work';
+            finalHours = hours > 0 ? hours : 8;
+          } else if (hours > 0) {
+            finalStatus = 'overtime';
+            finalHours = hours;
+          } else {
+            finalStatus = 'normal';
+            finalHours = 0;
+          }
         }
-      </div>
-    `;
 
-    const newBtn = document.getElementById('btn-new-claim-tab');
-    if (newBtn) newBtn.onclick = () => openWorkerClaimModal(state.today, 'overtime_claim');
-
-    if (isManager) {
-      document.querySelectorAll('.btn-save-note').forEach((btn) => {
-        btn.addEventListener('click', async () => {
-          const id = btn.dataset.id;
-          const note = document.getElementById(`note-input-${id}`).value.trim();
+        if (directSave) {
           try {
-            await api(`/api/objections/${id}/note`, { method: 'POST', body: { note } });
-            showToast('Görüş notu kaydedildi.', 'success');
-            await loadCurrentTab();
+            await api('/api/shifts', {
+              method: 'POST',
+              body: {
+                user_id: worker.id,
+                work_date: workDate,
+                status: finalStatus,
+                overtime_hours: Math.abs(finalHours),
+                note
+              }
+            });
+            closeSheet();
+            showToast('Vardiya kaydı güncellendi.', 'success');
+            if (onApply) onApply({ status: finalStatus, overtime_hours: finalHours, note });
           } catch (err) {
             showToast(err.message, 'error');
           }
-        });
-      });
-
-      document.querySelectorAll('.btn-approve-obj').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const obj = items.find((x) => x.id === Number(btn.dataset.id));
-          openResolveModal(obj, 'approved');
-        });
-      });
-
-      document.querySelectorAll('.btn-reject-obj').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const obj = items.find((x) => x.id === Number(btn.dataset.id));
-          openResolveModal(obj, 'rejected');
-        });
-      });
+        } else {
+          closeSheet();
+          if (onApply) onApply({ status: finalStatus, overtime_hours: finalHours, note });
+        }
+      };
     }
+
+    renderSheet();
   }
 
-  function renderObjectionCard(o, isManager) {
+  // --- Month Calendar Picker Sheet for Manager ---
+  function openMonthPickerSheet(byDate) {
+    const totalDays = daysInMonth(state.selectedMonth);
+    const offset = firstWeekdayMondayIndex(state.selectedMonth);
+    const [yr, mo] = state.selectedMonth.split('-');
+    let cells = '';
+    for (let i = 0; i < offset; i++) cells += '<div class="mini-cal-cell empty"></div>';
+    for (let d = 1; d <= totalDays; d++) {
+      const iso = `${yr}-${mo}-${pad2(d)}`;
+      const ds = byDate[iso] || [];
+      const hasOt = ds.some((x) => Number(x.overtime_hours || 0) > 0);
+      const hasPresent = ds.some((x) => isPresentStatus(x.status));
+      const dotCls = hasOt ? 'dot-overtime' : (hasPresent ? 'dot-normal' : '');
+      cells += `
+        <button type="button" class="mini-cal-cell ${iso === state.selectedDate ? 'selected' : ''} ${iso === state.today ? 'today' : ''}" data-iso="${iso}">
+          <span class="tabular">${d}</span>
+          <span class="cal-dot ${dotCls}"></span>
+        </button>
+      `;
+    }
+
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">Tarih Seç</h3>
+          <div class="sheet-sub">Güne dokunarak yoklama ekranına geçin</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
+      </div>
+      <div class="mini-cal-head">
+        <button type="button" class="mini-cal-arrow" id="mp-prev">‹</button>
+        <div class="mini-cal-title">${esc(fmtMonthTr(state.selectedMonth))}</div>
+        <button type="button" class="mini-cal-arrow" id="mp-next">›</button>
+      </div>
+      <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
+      <div class="mini-cal-grid">${cells}</div>
+    `);
+
+    document.getElementById('sh-close').onclick = closeSheet;
+    document.getElementById('mp-prev').onclick = async () => {
+      closeSheet();
+      state.selectedMonth = shiftMonth(state.selectedMonth, -1);
+      state.selectedDate = `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+    document.getElementById('mp-next').onclick = async () => {
+      closeSheet();
+      state.selectedMonth = shiftMonth(state.selectedMonth, 1);
+      state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+    document.querySelectorAll('#sheet-box .mini-cal-cell[data-iso]').forEach((btn) => {
+      btn.onclick = () => {
+        closeSheet();
+        selectManagerDate(btn.dataset.iso);
+      };
+    });
+  }
+
+  // =========================================================================
+  // 2. MANAGER: ONAYLAR (MESAİ BİLDİRİMLERİ & İTİRAZLAR)
+  // =========================================================================
+  function renderManagerApprovals() {
+    const all = state.objections || [];
+    const pending = all.filter((o) => o.status === 'pending');
+    const visible = state.approvalsFilter === 'pending' ? pending : all;
+
+    renderHeader('Onaylar', `${pending.length} bekleyen talep`);
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="segmented-control" style="margin-bottom:14px;">
+        <button type="button" class="seg-btn ${state.approvalsFilter === 'pending' ? 'active' : ''}" id="flt-pending">
+          Bekleyenler (${pending.length})
+        </button>
+        <button type="button" class="seg-btn ${state.approvalsFilter === 'all' ? 'active' : ''}" id="flt-all">
+          Tümü (${all.length})
+        </button>
+      </div>
+
+      ${visible.length === 0
+        ? `<div class="card" style="text-align:center;color:var(--muted);padding:32px 16px;">
+            ${state.approvalsFilter === 'pending' ? 'Onay bekleyen talep yok.' : 'Henüz kayıtlı bildirim veya itiraz yok.'}
+           </div>`
+        : visible.map((o) => renderApprovalCard(o, true)).join('')
+      }
+    `;
+
+    document.getElementById('flt-pending').onclick = () => {
+      state.approvalsFilter = 'pending';
+      renderManagerApprovals();
+    };
+    document.getElementById('flt-all').onclick = () => {
+      state.approvalsFilter = 'all';
+      renderManagerApprovals();
+    };
+
+    bindApprovalCardEvents(visible);
+  }
+
+  function renderApprovalCard(o, isManager) {
     const statusBadge = o.status === 'pending'
-      ? '<span class="status-badge status-pending">Onay Bekliyor</span>'
+      ? '<span class="status-badge badge-pending">Bekliyor</span>'
       : o.status === 'approved'
-        ? '<span class="status-badge status-open">Onaylandı</span>'
-        : '<span class="status-badge status-closed">Reddedildi</span>';
+        ? '<span class="status-badge badge-open">Onaylandı</span>'
+        : '<span class="status-badge badge-closed">Reddedildi</span>';
 
-    const curShiftText = o.current_shift_status
-      ? `${STATUS_META[o.current_shift_status]?.label || o.current_shift_status}${o.current_shift_hours ? ` (${o.current_shift_hours > 0 ? '+' : ''}${fmtHours(o.current_shift_hours)} sa)` : ''}`
-      : 'Henüz kayıt yok';
-
-    const myNoteVal = state.user.role === 'admin' ? o.admin_note : o.foreman_note;
+    const myNote = state.user.role === 'admin' ? o.admin_note : o.foreman_note;
 
     return `
       <div class="obj-card ${esc(o.status)}">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:12px;flex-wrap:wrap;">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
           <div>
-            <div style="font-size:15px;font-weight:800;">
-              ${esc(o.worker_name)} <span style="font-weight:500;color:var(--muted);font-size:13px;">• ${esc(fmtDateTr(o.work_date))}</span>
+            <div style="font-size:15.5px;font-weight:800;color:var(--ink);">
+              ${esc(o.worker_name)}
             </div>
-            <div style="font-size:12px;color:var(--primary);font-weight:700;margin-top:2px;">
-              ${esc(OBJ_TYPE_LABELS[o.objection_type] || o.objection_type)}
-              ${o.requested_hours != null ? ` • Talep: +${fmtHours(o.requested_hours)} saat` : ''}
+            <div style="font-size:12.5px;color:var(--muted);margin-top:2px;">
+              ${esc(fmtDateTr(o.work_date))} • ${esc(OBJ_TYPE_LABELS[o.objection_type] || o.objection_type)}
+              ${o.requested_hours != null ? ` • <strong style="color:var(--amber);">+${fmtHours(o.requested_hours)} sa</strong>` : ''}
             </div>
           </div>
           ${statusBadge}
         </div>
 
-        <p style="margin-top:10px;font-size:14px;color:var(--ink);">${esc(o.reason)}</p>
-        <div style="font-size:12px;color:var(--muted);margin-top:6px;">
-          Mevcut Kayıt: <strong>${esc(curShiftText)}</strong> • Gönderim: ${esc(o.created_at)}
-        </div>
+        <div style="margin-top:10px;font-size:14px;color:var(--ink);">${esc(o.reason)}</div>
 
-        ${isManager ? `
-          <div class="obj-notes-grid">
-            <div class="note-box">
-              <div style="font-weight:700;font-size:11.5px;color:var(--primary);margin-bottom:4px;">YÖNETİCİ GÖRÜŞ NOTU</div>
-              <div>${o.admin_note ? esc(o.admin_note) : '<span style="color:var(--muted);">Henüz not yok</span>'}</div>
-            </div>
-            <div class="note-box">
-              <div style="font-weight:700;font-size:11.5px;color:var(--amber);margin-bottom:4px;">ÇAVUŞ GÖRÜŞ NOTU</div>
-              <div>${o.foreman_note ? esc(o.foreman_note) : '<span style="color:var(--muted);">Henüz not yok</span>'}</div>
-            </div>
+        ${isManager && (o.admin_note || o.foreman_note) ? `
+          <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;display:grid;gap:4px;">
+            ${o.admin_note ? `<div><strong style="color:var(--navy);">Yönetici:</strong> ${esc(o.admin_note)}</div>` : ''}
+            ${o.foreman_note ? `<div><strong style="color:var(--amber-ink);">Çavuş:</strong> ${esc(o.foreman_note)}</div>` : ''}
           </div>
         ` : ''}
 
-        ${o.status === 'pending' && isManager ? `
-          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-            <input type="text" id="note-input-${o.id}" class="input" style="flex:1;min-width:200px;padding:8px 10px;font-size:13px;" value="${esc(myNoteVal || '')}" placeholder="Ortak karar için kendi görüş notunuzu yazın..." />
-            <button type="button" class="btn btn-secondary btn-sm btn-save-note" data-id="${o.id}">Notu Kaydet</button>
-            <button type="button" class="btn btn-emerald btn-sm btn-approve-obj" data-id="${o.id}">Onayla & İşle</button>
-            <button type="button" class="btn btn-danger btn-sm btn-reject-obj" data-id="${o.id}">Reddet</button>
+        ${isManager && o.status === 'pending' ? `
+          <div style="margin-top:12px;display:flex;gap:8px;">
+            <input type="text" id="note-in-${o.id}" class="input" style="padding:8px 10px;font-size:13px;" value="${esc(myNote || '')}" placeholder="Görüş notu ekle (isteğe bağlı)..." />
+            <button type="button" class="btn btn-secondary btn-sm btn-save-note" data-id="${o.id}">Not</button>
+          </div>
+          <div style="margin-top:10px;display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+            <button type="button" class="btn btn-emerald btn-approve-obj" data-id="${o.id}">Onayla</button>
+            <button type="button" class="btn btn-danger-soft btn-reject-obj" data-id="${o.id}">Reddet</button>
           </div>
         ` : ''}
 
         ${o.status !== 'pending' ? `
-          <div style="margin-top:10px;padding:10px;border-radius:8px;background:var(--surface-soft);font-size:12.5px;">
-            <strong>Sonuç (${esc(o.resolved_by_name || '')} • ${esc(o.resolved_at || '')}):</strong>
-            ${esc(o.resolution_note || 'Sonuçlandırıldı.')}
+          <div style="margin-top:10px;padding:9px 11px;border-radius:10px;background:var(--surface-soft);font-size:12.5px;color:var(--ink-secondary);">
+            <strong>${esc(o.resolved_by_name || 'Yetkili')}:</strong> ${esc(o.resolution_note || 'Sonuçlandırıldı.')}
           </div>
         ` : ''}
       </div>
     `;
   }
 
-  function openResolveModal(obj, decision) {
+  function bindApprovalCardEvents(items) {
+    document.querySelectorAll('.btn-save-note').forEach((btn) => {
+      btn.onclick = async () => {
+        const id = btn.dataset.id;
+        const note = document.getElementById(`note-in-${id}`).value.trim();
+        try {
+          await api(`/api/objections/${id}/note`, { method: 'POST', body: { note } });
+          showToast('Görüş notu kaydedildi.', 'success');
+          await loadCurrentTab();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    });
+
+    document.querySelectorAll('.btn-approve-obj').forEach((btn) => {
+      btn.onclick = () => {
+        const obj = items.find((x) => x.id === Number(btn.dataset.id));
+        openResolveSheet(obj, 'approved');
+      };
+    });
+
+    document.querySelectorAll('.btn-reject-obj').forEach((btn) => {
+      btn.onclick = () => {
+        const obj = items.find((x) => x.id === Number(btn.dataset.id));
+        openResolveSheet(obj, 'rejected');
+      };
+    });
+  }
+
+  function openResolveSheet(obj, decision) {
     const isApprove = decision === 'approved';
     const defStatus = obj.requested_status || 'overtime';
     const defHours = obj.requested_hours != null ? obj.requested_hours : 2;
 
-    openModal(`
-      <div class="modal-header">
-        <h3 class="modal-title">${isApprove ? 'Onayla ve Mesaiyi İşle' : 'Talebi Reddet'}</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
-      </div>
-      <div style="font-size:13px;color:var(--ink-secondary);margin-bottom:14px;">
-        <strong>${esc(obj.worker_name)}</strong> — ${esc(fmtDateTr(obj.work_date))}
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${isApprove ? 'Onayla ve İşle' : 'Talebi Reddet'}</h3>
+          <div class="sheet-sub">${esc(obj.worker_name)} • ${esc(fmtDateTr(obj.work_date))}</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
       <form id="resolve-form">
         ${isApprove ? `
-          <div class="form-group">
-            <label class="form-label">İşlenecek Vardiya / Mesai Durumu</label>
-            <select id="res-status" class="select">
-              <option value="overtime" ${defStatus === 'overtime' ? 'selected' : ''}>Fazla Mesai (1x)</option>
-              <option value="holiday_work" ${defStatus === 'holiday_work' ? 'selected' : ''}>Bayram / Resmi Tatil Mesaisi (${state.overtimeRate.holiday_multiplier}x)</option>
-              <option value="normal" ${defStatus === 'normal' ? 'selected' : ''}>Normal Vardiya</option>
-              <option value="shortage" ${defStatus === 'shortage' ? 'selected' : ''}>Eksik Mesai</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Onaylanan Saat</label>
-            <input type="number" step="0.5" min="0" max="24" id="res-hours" class="input tabular" value="${defHours}" />
+          <div class="form-row-2">
+            <div class="form-group">
+              <label class="form-label">Mesai Tipi</label>
+              <select id="res-status" class="select">
+                <option value="overtime" ${defStatus === 'overtime' ? 'selected' : ''}>Fazla Mesai (1x)</option>
+                <option value="holiday_work" ${defStatus === 'holiday_work' ? 'selected' : ''}>Bayram (${state.overtimeRate.holiday_multiplier}x)</option>
+                <option value="normal" ${defStatus === 'normal' ? 'selected' : ''}>Normal Vardiya</option>
+                <option value="shortage" ${defStatus === 'shortage' ? 'selected' : ''}>Eksik Mesai</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Onaylanan Saat</label>
+              <input type="number" step="0.5" min="0" max="24" id="res-hours" class="input tabular" value="${defHours}" />
+            </div>
           </div>
         ` : ''}
         <div class="form-group">
-          <label class="form-label">Ortak Karar Açıklaması</label>
-          <textarea id="res-note" class="textarea" placeholder="Örn: Çavuş ve Yönetici görüşülerek onaylandı." required></textarea>
+          <label class="form-label">Karar Açıklaması</label>
+          <textarea id="res-note" class="textarea" placeholder="Örn: Ortak kararla onaylandı." required></textarea>
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="m-cancel">Vazgeç</button>
-          <button type="submit" class="btn ${isApprove ? 'btn-emerald' : 'btn-danger'}">
-            ${isApprove ? 'Onayla & Takvime İşle' : 'Reddet'}
-          </button>
-        </div>
+        <button type="submit" class="btn ${isApprove ? 'btn-emerald' : 'btn-danger'} btn-block btn-lg">
+          ${isApprove ? 'Onayla ve Takvime İşle' : 'Talebi Reddet'}
+        </button>
       </form>
     `);
 
-    document.getElementById('m-close').onclick = closeModal;
-    document.getElementById('m-cancel').onclick = closeModal;
+    document.getElementById('sh-close').onclick = closeSheet;
     document.getElementById('resolve-form').onsubmit = async (e) => {
       e.preventDefault();
       try {
@@ -1410,8 +1179,8 @@
             resolution_note: document.getElementById('res-note').value.trim()
           }
         });
-        closeModal();
-        showToast(isApprove ? 'Onaylandı ve mesai kaydı güncellendi.' : 'Talep reddedildi.', 'success');
+        closeSheet();
+        showToast(isApprove ? 'Onaylandı ve mesai işlendi.' : 'Talep reddedildi.', 'success');
         await refreshPendingCount();
         await loadCurrentTab();
       } catch (err) {
@@ -1421,200 +1190,392 @@
   }
 
   // =========================================================================
-  // 5. AUDIT LOGS VIEW (ONLY Yönetici & Çavuş)
+  // 3. MANAGER: AYLIK PUANTAJ & PAYLAŞ (KART LİSTESİ — MOCKUP D)
   // =========================================================================
-  function renderAuditLogsView() {
-    const logs = state.auditLogs || [];
+  function renderManagerPuantaj() {
+    const data = state.shiftData;
+    const summary = data.summary || [];
+    const workers = data.workers || [];
+    const shifts = data.shifts || [];
+    const closed = data.month_closed;
+
+    const totalOt = summary.reduce((acc, r) => acc + Number(r.net_overtime_hours || 0), 0);
+
+    renderHeader(
+      'Aylık Puantaj',
+      '',
+      `<div class="month-inline-nav">
+        <button type="button" id="p-prev-mo" title="Önceki ay">‹</button>
+        <span>${esc(fmtMonthTr(state.selectedMonth))}</span>
+        <button type="button" id="p-next-mo" title="Sonraki ay">›</button>
+      </div>`
+    );
+
+    document.getElementById('p-prev-mo').onclick = async () => {
+      state.selectedMonth = shiftMonth(state.selectedMonth, -1);
+      state.selectedDate = `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+    document.getElementById('p-next-mo').onclick = async () => {
+      state.selectedMonth = shiftMonth(state.selectedMonth, 1);
+      state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+
+    const q = state.puantajSearch.trim().toLowerCase();
+    const filtered = q
+      ? summary.filter((r) => r.full_name.toLowerCase().includes(q) || (r.title || '').toLowerCase().includes(q))
+      : summary;
+
     const main = document.getElementById('main-content');
     main.innerHTML = `
       <div class="card">
-        <div class="card-header">
+        <div class="kpi-pair">
           <div>
-            <h2 class="card-title">Değişiklik Kayıtları (Denetim Logu)</h2>
-            <div class="card-subtitle">Haksızlık ve yanlışlık olmaması için her işlem otomatik kaydedilir — yalnızca Yönetici ve Çavuş görebilir</div>
+            <div class="kpi-label">Toplam Mesai</div>
+            <div class="kpi-val amber tabular">${fmtHours(totalOt)} sa</div>
           </div>
-          <div style="display:flex;gap:8px;">
-            <input type="text" id="log-search" class="input" style="width:220px;padding:7px 10px;font-size:13px;" placeholder="İsim, tarih veya işlem ara..." />
-            <button type="button" class="btn btn-secondary btn-sm" id="btn-log-search">Ara</button>
+          <div>
+            <div class="kpi-label">Aktif Kadro</div>
+            <div class="kpi-val navy tabular">${workers.length} kişi</div>
           </div>
         </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Tarih / Saat</th>
-                <th>İşlemi Yapan</th>
-                <th>İşlem</th>
-                <th>İlgili Personel</th>
-                <th>Önceki → Yeni</th>
-                <th>Açıklama</th>
-              </tr>
-            </thead>
-            <tbody>
-              ${logs.map((l) => `
-                <tr>
-                  <td class="tabular" style="font-size:12px;color:var(--muted);">${esc(l.created_at)}</td>
-                  <td>
-                    <strong>${esc(l.actor_name)}</strong>
-                    <div style="font-size:11px;color:var(--muted);">${esc(l.actor_role)}</div>
-                  </td>
-                  <td><span class="cal-pill pill-muted">${esc(ACTION_LABELS[l.action] || l.action)}</span></td>
-                  <td>${esc(l.target_user_name || '-')} ${l.work_date ? `<div style="font-size:11px;color:var(--muted);">${esc(l.work_date)}</div>` : ''}</td>
-                  <td style="font-size:12px;">
-                    ${l.before_value ? `<span style="color:var(--muted);">${esc(l.before_value)}</span> → ` : ''}
-                    <strong>${esc(l.after_value || '-')}</strong>
-                  </td>
-                  <td style="white-space:normal;min-width:180px;font-size:12.5px;">${esc(l.detail)}</td>
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
+        <div class="export-row">
+          <button type="button" class="export-pill export-wa" id="btn-wa-share">WhatsApp</button>
+          <a href="/api/months/${encodeURIComponent(state.selectedMonth)}/export.docx" class="export-pill export-docx">Word (.docx)</a>
+          <a href="/api/months/${encodeURIComponent(state.selectedMonth)}/export.xlsx" class="export-pill export-xlsx">Excel (.xlsx)</a>
         </div>
+      </div>
+
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="puantaj-search" class="input" value="${esc(state.puantajSearch)}" placeholder="Personel ara..." />
+      </div>
+
+      <div class="worker-list" id="puantaj-list">
+        ${filtered.map((r) => {
+          const net = Number(r.net_overtime_hours || 0);
+          const badgeCls = net > 0 ? '' : (net < 0 ? 'neg' : 'zero');
+          const badgeTxt = net > 0 ? `+${fmtHours(net)} sa` : (net < 0 ? `${fmtHours(net)} sa` : '0 sa');
+          return `
+            <div class="puantaj-row" data-uid="${r.user_id}">
+              <div class="worker-card-info">
+                <div class="worker-card-name">${esc(r.full_name)} ${renderEmpDot(r)}</div>
+                <div class="worker-card-sub">${esc(r.title)}</div>
+              </div>
+              <div class="puantaj-right">
+                <span class="tabular" style="font-size:13.5px;font-weight:700;color:var(--muted);">${r.days_worked} gün</span>
+                <span class="ot-badge tabular ${badgeCls}">${badgeTxt}</span>
+                <span class="chevron">›</span>
+              </div>
+            </div>
+          `;
+        }).join('')}
       </div>
     `;
 
-    const doSearch = async () => {
-      const q = document.getElementById('log-search').value.trim();
-      const res = await api(`/api/audit-logs?limit=200&q=${encodeURIComponent(q)}`);
-      state.auditLogs = res.logs || [];
-      renderAuditLogsView();
-      document.getElementById('log-search').value = q;
-    };
-    document.getElementById('btn-log-search').onclick = doSearch;
-    document.getElementById('log-search').addEventListener('keydown', (e) => {
-      if (e.key === 'Enter') doSearch();
+    document.getElementById('puantaj-search').addEventListener('input', (e) => {
+      state.puantajSearch = e.target.value;
+      renderManagerPuantaj();
+      const inp = document.getElementById('puantaj-search');
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    });
+
+    document.getElementById('btn-wa-share').onclick = () => shareWhatsAppDocx(summary);
+
+    document.querySelectorAll('#puantaj-list .puantaj-row').forEach((row) => {
+      row.onclick = () => {
+        const uid = Number(row.dataset.uid);
+        const worker = workers.find((w) => w.id === uid);
+        const rowSum = summary.find((s) => s.user_id === uid);
+        const wShifts = shifts.filter((sh) => sh.user_id === uid).sort((a, b) => b.work_date.localeCompare(a.work_date));
+        openWorkerMonthlyDetailSheet(worker, rowSum, wShifts, closed);
+      };
     });
   }
 
+  function openWorkerMonthlyDetailSheet(worker, rowSum, wShifts, closed) {
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${esc(worker.full_name)}</h3>
+          <div class="sheet-sub">${esc(fmtMonthTr(state.selectedMonth))} • ${rowSum.days_worked} gün • Net ${rowSum.net_overtime_hours >= 0 ? '+' : ''}${fmtHours(rowSum.net_overtime_hours)} sa</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
+      </div>
+      <div class="worker-list" style="margin-bottom:8px;">
+        ${wShifts.length === 0
+          ? '<div style="text-align:center;color:var(--muted);padding:20px;">Bu ay kayıtlı gün yok.</div>'
+          : wShifts.map((sh) => {
+              const stLabel = STATUS_META[sh.status]?.label || sh.status;
+              const hrStr = sh.overtime_hours ? ` (${sh.overtime_hours > 0 ? '+' : ''}${fmtHours(sh.overtime_hours)} sa)` : '';
+              return `
+                <div class="puantaj-row" data-date="${sh.work_date}">
+                  <div>
+                    <div style="font-size:14px;font-weight:800;">${esc(fmtDateWithWeekdayTr(sh.work_date))}</div>
+                    ${sh.note ? `<div class="card-sub">${esc(sh.note)}</div>` : ''}
+                  </div>
+                  <div class="puantaj-right">
+                    <span class="status-badge ${sh.overtime_hours > 0 ? 'badge-pending' : (isPresentStatus(sh.status) ? 'badge-open' : 'badge-muted')}">
+                      ${esc(stLabel)}${esc(hrStr)}
+                    </span>
+                    ${!closed ? '<span class="chevron">›</span>' : ''}
+                  </div>
+                </div>
+              `;
+            }).join('')
+        }
+      </div>
+    `);
+
+    document.getElementById('sh-close').onclick = closeSheet;
+    if (!closed) {
+      document.querySelectorAll('#sheet-box .puantaj-row[data-date]').forEach((row) => {
+        row.onclick = () => {
+          const dt = row.dataset.date;
+          const ex = wShifts.find((x) => x.work_date === dt);
+          openQuickShiftSheet(worker, dt, ex, () => loadCurrentTab(), true);
+        };
+      });
+    }
+  }
+
+  async function shareWhatsAppDocx(summary) {
+    const month = state.selectedMonth;
+    const docxUrl = `/api/months/${encodeURIComponent(month)}/export.docx`;
+    const filename = `ilgin-tasocagi-mesai-${month}.docx`;
+    const textLines = [
+      `*Ilgın Belediyesi Fen İşleri — Taş Ocağı Mesai Listesi (${fmtMonthTr(month)})*`,
+      ...summary
+        .filter((r) => r.net_overtime_hours !== 0)
+        .map((r) => `• ${r.full_name}: ${r.net_overtime_hours > 0 ? '+' : ''}${fmtHours(r.net_overtime_hours)} saat`)
+    ];
+    const shareText = textLines.join('\n');
+
+    try {
+      const resp = await fetch(docxUrl, { credentials: 'same-origin' });
+      const blob = await resp.blob();
+      const file = new File([blob], filename, {
+        type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+      });
+
+      if (navigator.canShare && navigator.canShare({ files: [file] })) {
+        await navigator.share({
+          title: `Taş Ocağı Mesai Listesi (${fmtMonthTr(month)})`,
+          text: shareText,
+          files: [file]
+        });
+        return;
+      }
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = filename;
+      a.click();
+      window.open(`https://wa.me/?text=${encodeURIComponent(shareText + '\n\n(Detaylı .docx dosyası indirildi, sohbete ekleyebilirsiniz.)')}`, '_blank');
+      showToast('.docx indirildi ve WhatsApp açıldı.', 'success');
+    } catch (err) {
+      if (err.name !== 'AbortError') showToast('Paylaşım sırasında hata oluştu.', 'error');
+    }
+  }
+
   // =========================================================================
-  // 6. SETTINGS, MONTH-END CUTOFF, 3-MONTH RETENTION, RATE & 20 STAFF
+  // 4. MANAGER: YÖNETİM (SADE MENÜ LİSTESİ + ALT EKRANLAR)
   // =========================================================================
-  function renderSettingsView() {
+  async function loadManageTab() {
+    if (state.manageSub === 'logs') {
+      const res = await api(`/api/audit-logs?limit=150&q=${encodeURIComponent(state.logSearch)}`);
+      state.auditLogs = res.logs || [];
+      renderManageLogs();
+      return;
+    }
+
+    const [monthsInfo, rateInfo, workersRes] = await Promise.all([
+      api('/api/months'),
+      api('/api/settings/overtime-rate'),
+      api('/api/workers')
+    ]);
+    state.monthsInfo = monthsInfo;
+    state.overtimeRate = rateInfo;
+    state.workersList = workersRes.users || [];
+
+    if (state.manageSub === 'staff') renderManageStaff();
+    else if (state.manageSub === 'rate') renderManageRate();
+    else if (state.manageSub === 'cutoff') renderManageCutoff();
+    else renderManageMenu();
+  }
+
+  function renderManageMenu() {
     const isAdmin = state.user.role === 'admin';
-    const mInfo = state.monthsInfo;
-    const rate = state.overtimeRate;
-    const users = state.workersList || [];
+    renderHeader('Yönetim', `Ilgın Belediyesi • v${state.appVersion}`);
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      <div class="settings-grid">
-        <!-- 6-Month Overtime Rate & Holiday Multiplier -->
-        <div class="card">
-          <div class="card-header">
+      <div class="menu-list">
+        <button type="button" class="menu-item" data-sub="staff">
+          <div class="menu-item-left">
+            <span class="menu-icon">👥</span>
             <div>
-              <h2 class="card-title">6 Aylık Mesai Ücreti & Bayram Çarpanı</h2>
-              <div class="card-subtitle">Personel ekranındaki kesintisiz mesai hesabında kullanılır</div>
+              <div class="menu-item-title">Kadro & Yetkiler (${state.workersList.length} Kişi)</div>
+              <div class="menu-item-sub">${isAdmin ? 'Personel ekle, TC/telefon ve çavuş yetkisi düzenle' : 'Kadro listesini görüntüle'}</div>
             </div>
           </div>
-          <form id="rate-form">
-            <div class="form-group">
-              <label class="form-label">Saatlik Mesai Ücreti (TL — Kesintisiz)</label>
-              <input type="number" step="0.01" id="set-rate" class="input tabular" value="${rate.hourly_rate}" ${isAdmin ? '' : 'disabled'} />
-            </div>
-            <div class="form-group">
-              <label class="form-label">Bayram / Resmi Tatil Çarpanı (Örn: 2 = 2x)</label>
-              <input type="number" step="0.25" min="1" max="5" id="set-mult" class="input tabular" value="${rate.holiday_multiplier}" ${isAdmin ? '' : 'disabled'} />
-            </div>
-            <div class="form-group">
-              <label class="form-label">6 Aylık Dönem Etiketi</label>
-              <input type="text" id="set-period" class="input" value="${esc(rate.period)}" ${isAdmin ? '' : 'disabled'} />
-            </div>
-            ${isAdmin ? '<button type="submit" class="btn btn-primary btn-block">Ücret ve Çarpanı Güncelle</button>' : ''}
-          </form>
-        </div>
+          <span class="chevron">›</span>
+        </button>
 
-        <!-- Month-End Cutoff & 3-Month Retention -->
-        <div class="card">
-          <div class="card-header">
+        <button type="button" class="menu-item" data-sub="rate">
+          <div class="menu-item-left">
+            <span class="menu-icon">₺</span>
             <div>
-              <h2 class="card-title">Ay Sonu Kesimi & 3 Aylık Veri Saklama</h2>
-              <div class="card-subtitle">Kesilen ay kilitlenir, yeni aya geçilir; 3 aydan eski kayıtlar otomatik silinir</div>
+              <div class="menu-item-title">Mesai Ücreti & Bayram Çarpanı</div>
+              <div class="menu-item-sub">${fmtTL(state.overtimeRate.hourly_rate)}/saat • Bayram ${state.overtimeRate.holiday_multiplier}x</div>
             </div>
           </div>
-          <div style="font-size:13.5px;display:grid;gap:8px;margin-bottom:16px;">
-            <div>Aktif Ay: <strong>${esc(fmtMonthTr(mInfo.active_month))}</strong></div>
-            <div>En Eski Tutulan Ay (3 Ay Kuralı): <strong class="tabular">${esc(mInfo.oldest_retained_month)}</strong></div>
-            <div>Toplam Kayıt: <span class="tabular">${mInfo.counts.shifts} vardiya • ${mInfo.counts.objections} itiraz • ${mInfo.counts.audit_logs} log</span></div>
-          </div>
-          ${isAdmin ? `
-            <div style="display:grid;gap:8px;">
-              <button type="button" class="btn btn-amber btn-block" id="btn-close-active-month">
-                ${esc(fmtMonthTr(mInfo.active_month))} Ay Sonu Kesimini Yap & Yeni Aya Geç
-              </button>
-              <button type="button" class="btn btn-secondary btn-block" id="btn-run-purge">
-                3 Aydan Eski Kayıtları Şimdi Temizle
-              </button>
-            </div>
-          ` : ''}
-        </div>
+          <span class="chevron">›</span>
+        </button>
 
-        <!-- In-App Updater Card -->
-        <div class="card">
-          <div class="card-header">
+        <button type="button" class="menu-item" data-sub="cutoff">
+          <div class="menu-item-left">
+            <span class="menu-icon">🔒</span>
             <div>
-              <h2 class="card-title">Uygulama İçi Güncelleyici</h2>
-              <div class="card-subtitle">GitHub Releases üzerinden yeni sürüm denetimi</div>
+              <div class="menu-item-title">Ay Sonu Kesimi & 3 Ay Temizliği</div>
+              <div class="menu-item-sub">Aktif ay: ${esc(fmtMonthTr(state.monthsInfo.active_month))}</div>
             </div>
           </div>
-          <div style="font-size:13.5px;display:grid;gap:6px;margin-bottom:16px;">
-            <div>Mevcut Sürüm: <strong>v${esc(state.appVersion)}</strong></div>
-            <div>GitHub Deposu: <code style="font-size:12.5px;">${esc(state.githubRepo)}</code></div>
-          </div>
-          <button type="button" class="btn btn-primary btn-block" id="btn-check-update-card">
-            Güncellemeleri Denetle
-          </button>
-        </div>
-      </div>
+          <span class="chevron">›</span>
+        </button>
 
-      <!-- 20-Person Roster Management -->
-      <div class="card" style="margin-top:16px;">
-        <div class="card-header">
-          <div>
-            <h2 class="card-title">Taş Ocağı Kadrosu (${users.length} Kişi) & Çalışma Yerleri</h2>
-            <div class="card-subtitle">1 Yönetici + 1 Çavuş + 18 Personel — çalışma yerleri ve şifreler buradan yönetilir</div>
+        <button type="button" class="menu-item" data-sub="logs">
+          <div class="menu-item-left">
+            <span class="menu-icon">📋</span>
+            <div>
+              <div class="menu-item-title">Değişiklik Kayıtları (Log)</div>
+              <div class="menu-item-sub">Tüm vardiya ve onay hareketlerinin geçmişi</div>
+            </div>
           </div>
-          ${isAdmin ? '<button type="button" class="btn btn-primary btn-sm" id="btn-add-worker">+ Yeni Personel Ekle</button>' : ''}
-        </div>
-        <div class="table-wrap">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>Ad Soyad & İstihdam</th>
-                <th>Çalışma Yeri / Görevi</th>
-                <th>Rol</th>
-                <th>TC Kimlik No</th>
-                ${isAdmin ? '<th>Doğum Tarihi & Telefon</th>' : ''}
-                <th>Durum</th>
-                ${isAdmin ? '<th>İşlem</th>' : ''}
-              </tr>
-            </thead>
-            <tbody>
-              ${users.map((u, idx) => `
-                <tr>
-                  <td class="tabular">${idx + 1}</td>
-                  <td><strong>${esc(u.full_name)}</strong> ${renderEmpBadge(u)}</td>
-                  <td>${esc(u.title)}</td>
-                  <td><span class="role-tag role-${esc(u.role)}">${esc(u.role_label)}</span></td>
-                  <td class="tabular">${esc(isAdmin ? (u.tc_no || u.tc_masked) : u.tc_masked)}</td>
-                  ${isAdmin ? `<td class="tabular" style="font-size:12px;"><div>${esc(u.birth_date || '-')}</div><div style="color:var(--muted);">${esc(u.phone || '-')}</div></td>` : ''}
-                  <td>${u.active ? '<span class="status-badge status-open">Aktif</span>' : '<span class="status-badge status-closed">Pasif</span>'}</td>
-                  ${isAdmin ? `<td><button type="button" class="btn btn-secondary btn-sm btn-edit-worker" data-id="${u.id}">Düzenle</button></td>` : ''}
-                </tr>
-              `).join('')}
-            </tbody>
-          </table>
-        </div>
+          <span class="chevron">›</span>
+        </button>
+
+        <button type="button" class="menu-item" id="btn-menu-updater">
+          <div class="menu-item-left">
+            <span class="menu-icon">⬇</span>
+            <div>
+              <div class="menu-item-title">Uygulama Güncelleme</div>
+              <div class="menu-item-sub">Mevcut sürüm: v${esc(state.appVersion)}</div>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </button>
       </div>
     `;
 
-    document.getElementById('btn-check-update-card').onclick = openUpdaterModal;
+    main.querySelectorAll('.menu-item[data-sub]').forEach((btn) => {
+      btn.onclick = async () => {
+        state.manageSub = btn.dataset.sub;
+        await loadManageTab();
+      };
+    });
+    document.getElementById('btn-menu-updater').onclick = openUpdaterSheet;
+  }
 
+  function renderManageStaff() {
+    const isAdmin = state.user.role === 'admin';
+    renderHeader('Kadro & Yetkiler', `${state.workersList.length} kayıtlı personel`);
+
+    const q = state.staffSearch.trim().toLowerCase();
+    const list = q
+      ? state.workersList.filter((u) => u.full_name.toLowerCase().includes(q) || (u.title || '').toLowerCase().includes(q))
+      : state.workersList;
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="back-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-back-menu">‹ Yönetim</button>
+        ${isAdmin ? '<button type="button" class="btn btn-primary btn-sm" id="btn-add-worker">+ Yeni Personel</button>' : ''}
+      </div>
+
+      <div class="search-input-wrap">
+        <span class="search-icon">🔍</span>
+        <input type="text" id="staff-search" class="input" value="${esc(state.staffSearch)}" placeholder="İsim veya görev ara..." />
+      </div>
+
+      <div class="worker-list">
+        ${list.map((u) => `
+          <div class="puantaj-row" data-uid="${u.id}">
+            <div class="worker-card-info">
+              <div class="worker-card-name">${esc(u.full_name)} ${renderEmpDot(u)}</div>
+              <div class="worker-card-sub">${esc(u.title)} • ${esc(isAdmin ? (u.tc_no || u.tc_masked) : u.tc_masked)}</div>
+            </div>
+            <div class="puantaj-right">
+              <span class="role-tag role-${esc(u.role)}">${esc(u.role_label)}</span>
+              ${isAdmin ? '<span class="chevron">›</span>' : ''}
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    `;
+
+    document.getElementById('btn-back-menu').onclick = () => {
+      state.manageSub = 'menu';
+      renderManageMenu();
+    };
+    document.getElementById('staff-search').addEventListener('input', (e) => {
+      state.staffSearch = e.target.value;
+      renderManageStaff();
+      const inp = document.getElementById('staff-search');
+      inp.focus();
+      inp.setSelectionRange(inp.value.length, inp.value.length);
+    });
+
+    if (isAdmin) {
+      document.getElementById('btn-add-worker').onclick = () => openWorkerSheet(null);
+      main.querySelectorAll('.puantaj-row[data-uid]').forEach((row) => {
+        row.onclick = () => {
+          const u = state.workersList.find((x) => x.id === Number(row.dataset.uid));
+          openWorkerSheet(u);
+        };
+      });
+    }
+  }
+
+  function renderManageRate() {
+    const isAdmin = state.user.role === 'admin';
+    const r = state.overtimeRate;
+    renderHeader('Mesai Ücreti', '6 aylık güncel tarife');
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="back-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-back-menu">‹ Yönetim</button>
+      </div>
+      <div class="card">
+        <form id="rate-form">
+          <div class="form-group">
+            <label class="form-label">Saatlik Mesai Ücreti (₺ — Kesintisiz)</label>
+            <input type="number" step="0.01" id="set-rate" class="input tabular" value="${r.hourly_rate}" ${isAdmin ? '' : 'disabled'} />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Bayram / Resmi Tatil Çarpanı</label>
+            <input type="number" step="0.25" min="1" max="5" id="set-mult" class="input tabular" value="${r.holiday_multiplier}" ${isAdmin ? '' : 'disabled'} />
+          </div>
+          <div class="form-group">
+            <label class="form-label">6 Aylık Dönem Etiketi</label>
+            <input type="text" id="set-period" class="input" value="${esc(r.period)}" ${isAdmin ? '' : 'disabled'} />
+          </div>
+          ${isAdmin ? '<button type="submit" class="btn btn-primary btn-block btn-lg">Ücret ve Çarpanı Kaydet</button>' : ''}
+        </form>
+      </div>
+    `;
+
+    document.getElementById('btn-back-menu').onclick = () => {
+      state.manageSub = 'menu';
+      renderManageMenu();
+    };
     if (isAdmin) {
       document.getElementById('rate-form').onsubmit = async (e) => {
         e.preventDefault();
         try {
-          const res = await api('/api/settings/overtime-rate', {
+          state.overtimeRate = await api('/api/settings/overtime-rate', {
             method: 'PUT',
             body: {
               hourly_rate: document.getElementById('set-rate').value,
@@ -1622,66 +1583,155 @@
               period: document.getElementById('set-period').value.trim()
             }
           });
-          state.overtimeRate = res;
-          showToast('6 aylık mesai saat ücreti ve bayram çarpanı güncellendi.', 'success');
+          showToast('Mesai ücreti güncellendi.', 'success');
         } catch (err) {
           showToast(err.message, 'error');
         }
       };
-
-      document.getElementById('btn-close-active-month').onclick = async () => {
-        const m = mInfo.active_month;
-        if (!confirm(`${fmtMonthTr(m)} ayını kesip kilitlemek ve yeni aya geçmek istediğinize emin misiniz?`)) return;
-        try {
-          const res = await api(`/api/months/${encodeURIComponent(m)}/close`, { method: 'POST', body: {} });
-          state.activeMonth = res.next_month;
-          state.selectedMonth = res.next_month;
-          showToast(`${fmtMonthTr(m)} kesildi. Yeni aktif ay: ${fmtMonthTr(res.next_month)}`, 'success');
-          await loadCurrentTab();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      };
-
-      document.getElementById('btn-run-purge').onclick = async () => {
-        try {
-          const res = await api('/api/retention/purge', { method: 'POST' });
-          showToast(`Temizlik tamamlandı (${res.total_deleted} eski kayıt silindi, en eski ay: ${res.oldest_retained_month}).`, 'success');
-          await loadCurrentTab();
-        } catch (err) {
-          showToast(err.message, 'error');
-        }
-      };
-
-      document.getElementById('btn-add-worker').onclick = () => openWorkerModal(null);
-      document.querySelectorAll('.btn-edit-worker').forEach((btn) => {
-        btn.addEventListener('click', () => {
-          const u = users.find((x) => x.id === Number(btn.dataset.id));
-          openWorkerModal(u);
-        });
-      });
     }
   }
 
-  function openWorkerModal(existing) {
+  function renderManageCutoff() {
+    const isAdmin = state.user.role === 'admin';
+    const m = state.monthsInfo;
+    renderHeader('Ay Sonu Kesimi', 'Dönem kilitleme & 3 ay kuralı');
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="back-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-back-menu">‹ Yönetim</button>
+      </div>
+      <div class="card">
+        <div style="display:grid;gap:10px;font-size:14px;margin-bottom:18px;">
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--muted);">Aktif Dönem</span>
+            <strong>${esc(fmtMonthTr(m.active_month))}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--muted);">En Eski Saklanan Ay</span>
+            <strong class="tabular">${esc(m.oldest_retained_month)}</strong>
+          </div>
+          <div style="display:flex;justify-content:space-between;">
+            <span style="color:var(--muted);">Toplam Kayıt</span>
+            <span class="tabular"><strong>${m.counts.shifts}</strong> vardiya • <strong>${m.counts.objections}</strong> talep</span>
+          </div>
+        </div>
+        ${isAdmin ? `
+          <div style="display:grid;gap:10px;">
+            <button type="button" class="btn btn-amber btn-block btn-lg" id="btn-close-month">
+              ${esc(fmtMonthTr(m.active_month))} Kesimini Yap & Yeni Aya Geç
+            </button>
+            <button type="button" class="btn btn-secondary btn-block" id="btn-purge-old">
+              3 Aydan Eski Kayıtları Temizle
+            </button>
+          </div>
+        ` : '<div class="card-sub">Ay kesimi yalnızca Yönetici tarafından yapılabilir.</div>'}
+      </div>
+    `;
+
+    document.getElementById('btn-back-menu').onclick = () => {
+      state.manageSub = 'menu';
+      renderManageMenu();
+    };
+    if (isAdmin) {
+      document.getElementById('btn-close-month').onclick = async () => {
+        if (!confirm(`${fmtMonthTr(m.active_month)} ayını kesip kilitlemek istediğinize emin misiniz?`)) return;
+        try {
+          const res = await api(`/api/months/${encodeURIComponent(m.active_month)}/close`, { method: 'POST', body: {} });
+          state.activeMonth = res.next_month;
+          state.selectedMonth = res.next_month;
+          showToast(`${fmtMonthTr(m.active_month)} kesildi. Yeni ay: ${fmtMonthTr(res.next_month)}`, 'success');
+          await loadManageTab();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+      document.getElementById('btn-purge-old').onclick = async () => {
+        try {
+          const res = await api('/api/retention/purge', { method: 'POST' });
+          showToast(`${res.total_deleted} eski kayıt temizlendi.`, 'success');
+          await loadManageTab();
+        } catch (err) {
+          showToast(err.message, 'error');
+        }
+      };
+    }
+  }
+
+  function renderManageLogs() {
+    const logs = state.auditLogs || [];
+    renderHeader('Değişiklik Kayıtları', 'Son işlem geçmişi');
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <div class="back-bar">
+        <button type="button" class="btn btn-secondary btn-sm" id="btn-back-menu">‹ Yönetim</button>
+      </div>
+      <div style="display:flex;gap:8px;margin-bottom:12px;">
+        <input type="text" id="log-search" class="input" value="${esc(state.logSearch)}" placeholder="İsim, tarih veya işlem ara..." />
+        <button type="button" class="btn btn-primary" id="btn-log-go">Ara</button>
+      </div>
+      <div class="worker-list">
+        ${logs.length === 0
+          ? '<div class="card" style="text-align:center;color:var(--muted);">Kayıt bulunamadı.</div>'
+          : logs.map((l) => `
+              <div class="card" style="margin-bottom:0;padding:12px 14px;">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;">
+                  <span class="status-badge badge-navy">${esc(ACTION_LABELS[l.action] || l.action)}</span>
+                  <span class="tabular" style="font-size:11.5px;color:var(--muted);">${esc(l.created_at)}</span>
+                </div>
+                <div style="font-size:13.5px;font-weight:700;margin-top:6px;">
+                  ${esc(l.actor_name)} ${l.target_user_name ? `→ ${esc(l.target_user_name)}` : ''}
+                </div>
+                ${l.before_value || l.after_value ? `
+                  <div style="font-size:12.5px;color:var(--ink-secondary);margin-top:3px;">
+                    ${l.before_value ? `${esc(l.before_value)} → ` : ''}<strong>${esc(l.after_value || '')}</strong>
+                  </div>
+                ` : ''}
+                ${l.detail ? `<div class="card-sub" style="margin-top:4px;">${esc(l.detail)}</div>` : ''}
+              </div>
+            `).join('')
+        }
+      </div>
+    `;
+
+    document.getElementById('btn-back-menu').onclick = () => {
+      state.manageSub = 'menu';
+      renderManageMenu();
+    };
+    const runSearch = async () => {
+      state.logSearch = document.getElementById('log-search').value.trim();
+      await loadManageTab();
+    };
+    document.getElementById('btn-log-go').onclick = runSearch;
+    document.getElementById('log-search').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') runSearch();
+    });
+  }
+
+  function openWorkerSheet(existing) {
     const isEdit = Boolean(existing);
     const curEmp = existing?.employment_type || 'kadrolu';
-    const curColor = existing?.badge_color || (EMPLOYMENT_META[curEmp]?.color || '#059669');
-    openModal(`
-      <div class="modal-header">
-        <h3 class="modal-title">${isEdit ? 'Personel Düzenle (TC & Yetki)' : 'Yeni Personel Ekle'}</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
+    const curColor = existing?.badge_color || EMPLOYMENT_META[curEmp]?.color || '#059669';
+
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${isEdit ? 'Personel Düzenle' : 'Yeni Personel Ekle'}</h3>
+          <div class="sheet-sub">${isEdit ? esc(existing.full_name) : 'Kadroya yeni kişi tanımla'}</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
       <form id="worker-form">
         <div class="form-group">
-          <label class="form-label">TC Kimlik Numarası (11 Hane — Yönetici Düzeltebilir)</label>
+          <label class="form-label">TC Kimlik No (11 Hane)</label>
           <input type="text" inputmode="numeric" maxlength="11" id="wf-tc" class="input tabular" value="${esc(existing?.tc_no || '')}" required />
         </div>
         <div class="form-group">
           <label class="form-label">Ad Soyad</label>
           <input type="text" id="wf-name" class="input" value="${esc(existing?.full_name || '')}" required />
         </div>
-        <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+        <div class="form-row-2">
           <div class="form-group">
             <label class="form-label">Doğum Tarihi</label>
             <input type="date" id="wf-birth" class="input" value="${esc(existing?.birth_date || '')}" />
@@ -1693,11 +1743,11 @@
         </div>
         <div class="form-group">
           <label class="form-label">Çalışma Yeri / Görevi</label>
-          <input type="text" id="wf-title" class="input" value="${esc(existing?.title || '')}" placeholder="Örn: Konkasör — Kırıcı Operatörü" required />
+          <input type="text" id="wf-title" class="input" value="${esc(existing?.title || '')}" required />
         </div>
-        <div style="display:grid;grid-template-columns:1.4fr 1fr;gap:10px;">
+        <div class="form-row-2">
           <div class="form-group">
-            <label class="form-label">İstihdam Türü / Unvan Etiketi</label>
+            <label class="form-label">İstihdam Türü</label>
             <select id="wf-emp" class="select">
               <option value="kadrolu" ${curEmp === 'kadrolu' ? 'selected' : ''}>Kadrolu</option>
               <option value="belediye_sirket" ${curEmp === 'belediye_sirket' ? 'selected' : ''}>Belediye Şirket</option>
@@ -1714,36 +1764,31 @@
         <div class="form-group">
           <label class="form-label">Yetki / Rol</label>
           <select id="wf-role" class="select">
-            <option value="worker" ${(existing?.role || 'worker') === 'worker' ? 'selected' : ''}>Personel (Sadece Takip & Mesai Bildir/İtiraz)</option>
-            <option value="foreman" ${existing?.role === 'foreman' ? 'selected' : ''}>Çavuş / Yetkili (Mesai Giriş, Onay, Paylaşım)</option>
-            <option value="admin" ${existing?.role === 'admin' ? 'selected' : ''}>Yönetici (Tam Yetki)</option>
+            <option value="worker" ${(existing?.role || 'worker') === 'worker' ? 'selected' : ''}>Personel</option>
+            <option value="foreman" ${existing?.role === 'foreman' ? 'selected' : ''}>Çavuş / Yetkili</option>
+            <option value="admin" ${existing?.role === 'admin' ? 'selected' : ''}>Yönetici</option>
           </select>
         </div>
         <div class="form-group">
-          <label class="form-label">${isEdit ? 'Yeni 4 Haneli Şifre (Değiştirmek istemiyorsanız boş bırakın)' : 'Başlangıç 4 Haneli Şifresi'}</label>
-          <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="wf-pw" class="input tabular" placeholder="${isEdit ? 'Opsiyonel (4 haneli sayı)' : 'Örn: 1234'}" ${isEdit ? '' : 'required'} />
+          <label class="form-label">${isEdit ? 'Yeni 4 Haneli Şifre (Opsiyonel)' : 'Başlangıç 4 Haneli Şifresi'}</label>
+          <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="wf-pw" class="input tabular" placeholder="4 haneli" ${isEdit ? '' : 'required'} />
         </div>
         ${isEdit ? `
           <div class="form-group">
-            <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;font-weight:600;">
+            <label style="display:flex;align-items:center;gap:8px;font-size:14px;font-weight:700;">
               <input type="checkbox" id="wf-active" ${existing.active ? 'checked' : ''} /> Aktif Personel
             </label>
           </div>
         ` : ''}
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="m-cancel">İptal</button>
-          <button type="submit" class="btn btn-primary">Kaydet</button>
-        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Kaydet</button>
       </form>
     `);
 
-    document.getElementById('m-close').onclick = closeModal;
-    document.getElementById('m-cancel').onclick = closeModal;
-    document.getElementById('wf-emp').addEventListener('change', (e) => {
-      const defColor = EMPLOYMENT_META[e.target.value]?.color;
-      if (defColor) document.getElementById('wf-color').value = defColor;
-    });
-
+    document.getElementById('sh-close').onclick = closeSheet;
+    document.getElementById('wf-emp').onchange = (e) => {
+      const c = EMPLOYMENT_META[e.target.value]?.color;
+      if (c) document.getElementById('wf-color').value = c;
+    };
     document.getElementById('worker-form').onsubmit = async (e) => {
       e.preventDefault();
       try {
@@ -1761,44 +1806,345 @@
           payload.active = document.getElementById('wf-active').checked;
           payload.new_password = document.getElementById('wf-pw').value.trim();
           await api(`/api/workers/${existing.id}`, { method: 'PUT', body: payload });
-          showToast('Personel bilgileri, TC ve yetkisi güncellendi.', 'success');
+          showToast('Personel güncellendi.', 'success');
         } else {
           payload.password = document.getElementById('wf-pw').value.trim();
           await api('/api/workers', { method: 'POST', body: payload });
           showToast('Yeni personel eklendi.', 'success');
         }
-        closeModal();
-        await loadCurrentTab();
+        closeSheet();
+        await loadManageTab();
       } catch (err) {
         showToast(err.message, 'error');
       }
     };
   }
 
-  // --- Change Password Modal ---
-  function openChangePasswordModal() {
-    openModal(`
-      <div class="modal-header">
-        <h3 class="modal-title">4 Haneli Şifre Değiştir</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
+  // =========================================================================
+  // 5. WORKER: ÖZETİM & TALEPLERİM (MOCKUP C)
+  // =========================================================================
+  function renderWorkerHome() {
+    const data = state.shiftData;
+    const s = data.my_summary;
+    const rate = data.overtime_rate || state.overtimeRate;
+    const closed = data.month_closed;
+
+    renderHeader(
+      `Merhaba, ${firstName(state.user.full_name)}`,
+      `${fmtMonthTr(state.selectedMonth)} • ${state.user.title}`
+    );
+
+    const shiftsByDate = {};
+    (data.shifts || []).forEach((sh) => { shiftsByDate[sh.work_date] = sh; });
+
+    const totalDays = daysInMonth(state.selectedMonth);
+    const offset = firstWeekdayMondayIndex(state.selectedMonth);
+    const [yr, mo] = state.selectedMonth.split('-');
+
+    let cells = '';
+    for (let i = 0; i < offset; i++) cells += '<div class="mini-cal-cell empty"></div>';
+    for (let d = 1; d <= totalDays; d++) {
+      const iso = `${yr}-${mo}-${pad2(d)}`;
+      const sh = shiftsByDate[iso];
+      const dotCls = sh ? `dot-${sh.status}` : '';
+      cells += `
+        <button type="button" class="mini-cal-cell ${iso === state.selectedDate ? 'selected' : ''} ${iso === state.today ? 'today' : ''}" data-iso="${iso}">
+          <span class="tabular">${d}</span>
+          <span class="cal-dot ${dotCls}"></span>
+        </button>
+      `;
+    }
+
+    const selShift = shiftsByDate[state.selectedDate];
+    const coworkers = (data.coworkers_by_date || {})[state.selectedDate] || [];
+    let selBadgeText = 'Kayıt yok';
+    let selBadgeCls = 'badge-muted';
+    if (selShift) {
+      if (selShift.status === 'overtime') {
+        selBadgeText = `Geldi • +${fmtHours(selShift.overtime_hours)} sa`;
+        selBadgeCls = 'badge-pending';
+      } else if (selShift.status === 'holiday_work') {
+        selBadgeText = `Bayram • +${fmtHours(selShift.overtime_hours)} sa`;
+        selBadgeCls = 'badge-pending';
+      } else if (selShift.status === 'normal') {
+        selBadgeText = 'Geldi';
+        selBadgeCls = 'badge-open';
+      } else if (selShift.status === 'shortage') {
+        selBadgeText = `Eksik • ${fmtHours(selShift.overtime_hours)} sa`;
+        selBadgeCls = 'badge-closed';
+      } else {
+        selBadgeText = STATUS_META[selShift.status]?.label || selShift.status;
+        selBadgeCls = 'badge-muted';
+      }
+    }
+
+    const netOt = Number(s.net_overtime_hours || 0);
+    const heroHoursHtml = netOt > 0
+      ? `<div class="hero-hours tabular">${fmtHours(netOt)} saat</div>`
+      : netOt < 0
+        ? `<div class="hero-hours tabular" style="color:#FCA5A5;">${fmtHours(netOt)} saat</div>`
+        : `<div class="hero-hours zero">Henüz mesai yok</div>`;
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = `
+      <section class="worker-hero-card">
+        <div class="hero-eyebrow">BU AY FAZLA MESAİNİZ</div>
+        <div class="hero-metrics">
+          ${heroHoursHtml}
+          <div class="hero-pay-wrap">
+            <div class="hero-pay tabular">${fmtTL(s.estimated_gross_tl)}</div>
+            <div class="hero-pay-sub">Tahmini Tutar (Kesintisiz)</div>
+          </div>
+        </div>
+        <div class="hero-footer tabular">
+          <span>${s.days_worked} gün çalışıldı • ${fmtTL(rate.hourly_rate)}/saat</span>
+          ${s.holiday_overtime_hours > 0 ? `<span>Bayram: +${fmtHours(s.holiday_overtime_hours)} sa (${rate.holiday_multiplier}x)</span>` : ''}
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="mini-cal-head">
+          <button type="button" class="mini-cal-arrow" id="w-prev-mo">‹</button>
+          <div class="mini-cal-title">${esc(fmtMonthTr(state.selectedMonth))}</div>
+          <button type="button" class="mini-cal-arrow" id="w-next-mo">›</button>
+        </div>
+        <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
+        <div class="mini-cal-grid" id="worker-cal-grid">${cells}</div>
+      </section>
+
+      <section class="card">
+        <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;">
+          <h2 class="card-title">${esc(fmtDateWithWeekdayTr(state.selectedDate))}</h2>
+          <span class="status-badge ${selBadgeCls} tabular">${esc(selBadgeText)}</span>
+        </div>
+        ${selShift && selShift.note ? `<div class="card-sub" style="margin-top:6px;">Not: ${esc(selShift.note)}</div>` : ''}
+
+        ${selShift && isPresentStatus(selShift.status) ? `
+          <div style="margin-top:12px;">
+            <div style="font-size:12.5px;font-weight:700;color:var(--ink-secondary);">Birlikte Çalışanlar</div>
+            <div class="coworker-chips">
+              ${coworkers.length
+                ? coworkers.map((name) => `<span class="coworker-chip">${esc(name)}</span>`).join('')
+                : '<span class="card-sub">Başka kayıtlı personel yok.</span>'
+              }
+            </div>
+          </div>
+        ` : ''}
+
+        ${!closed ? `
+          <div style="margin-top:12px;padding-top:10px;border-top:1px solid var(--border);text-align:center;">
+            <button type="button" class="link-btn" id="btn-day-object">Bu güne itiraz et</button>
+          </div>
+        ` : `<div class="card-sub" style="margin-top:10px;color:var(--rose);">Bu ay kesildiği için bildirim yapılamaz.</div>`}
+      </section>
+    `;
+
+    document.getElementById('w-prev-mo').onclick = async () => {
+      state.selectedMonth = shiftMonth(state.selectedMonth, -1);
+      state.selectedDate = `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+    document.getElementById('w-next-mo').onclick = async () => {
+      state.selectedMonth = shiftMonth(state.selectedMonth, 1);
+      state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
+      await loadCurrentTab();
+    };
+    document.querySelectorAll('#worker-cal-grid .mini-cal-cell[data-iso]').forEach((btn) => {
+      btn.onclick = () => {
+        state.selectedDate = btn.dataset.iso;
+        renderWorkerHome();
+      };
+    });
+    const objBtn = document.getElementById('btn-day-object');
+    if (objBtn) {
+      objBtn.onclick = () => openWorkerClaimSheet(state.selectedDate, 'missing_overtime');
+    }
+  }
+
+  function renderWorkerClaims() {
+    const items = state.objections || [];
+    renderHeader('Taleplerim', 'Mesai bildirimleri ve itirazlar');
+
+    const main = document.getElementById('main-content');
+    main.innerHTML = items.length === 0
+      ? '<div class="card" style="text-align:center;color:var(--muted);padding:32px 16px;">Henüz gönderilmiş mesai bildirimi veya itirazınız yok.</div>'
+      : items.map((o) => renderApprovalCard(o, false)).join('');
+  }
+
+  function openWorkerClaimSheet(workDate, defaultType = 'overtime_claim') {
+    const isClaim = defaultType === 'overtime_claim';
+    let selHours = 2;
+
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${isClaim ? 'Mesai Bildir' : 'Güne İtiraz Et'}</h3>
+          <div class="sheet-sub">Yönetici ve Çavuş onayına gönderilir</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
+      </div>
+      <form id="claim-form">
+        <div class="form-row-2">
+          <div class="form-group">
+            <label class="form-label">Tarih</label>
+            <input type="date" id="cl-date" class="input" value="${esc(workDate)}" required />
+          </div>
+          <div class="form-group">
+            <label class="form-label">İşlem Türü</label>
+            <select id="cl-type" class="select">
+              <option value="overtime_claim" ${defaultType === 'overtime_claim' ? 'selected' : ''}>Mesai Bildirimi</option>
+              <option value="missing_overtime" ${defaultType === 'missing_overtime' ? 'selected' : ''}>Eksik Mesai İtirazı</option>
+              <option value="wrong_shortage" ${defaultType === 'wrong_shortage' ? 'selected' : ''}>Hatalı Eksik Mesai</option>
+              <option value="marked_absent" ${defaultType === 'marked_absent' ? 'selected' : ''}>Yok Yazılmışım</option>
+              <option value="other">Diğer</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Ekstra Saat</label>
+          <div class="hour-grid" style="margin-bottom:8px;">
+            ${[1, 2, 3, 4, 8].map((h) => `
+              <button type="button" class="hour-tile cl-hr-tile tabular ${h === selHours ? 'active' : ''}" data-hr="${h}">+${h} sa</button>
+            `).join('')}
+          </div>
+          <input type="number" step="0.5" min="0" max="24" id="cl-hours" class="input tabular" value="2" />
+        </div>
+
+        <div class="switch-row">
+          <div>
+            <div class="sheet-section-label">Bayram / Resmi Tatil (${state.overtimeRate.holiday_multiplier}x)</div>
+            <div class="card-sub">Resmi tatil çalışması ise açın</div>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="cl-holiday" />
+            <span class="switch-slider"></span>
+          </label>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Kısa Açıklama</label>
+          <textarea id="cl-reason" class="textarea" placeholder="Örn: Konkasör arızası nedeniyle 20:00'ye kadar çalışıldı" required></textarea>
+        </div>
+        <button type="submit" class="btn btn-amber btn-block btn-lg">Onaya Gönder</button>
+      </form>
+    `);
+
+    document.getElementById('sh-close').onclick = closeSheet;
+    document.querySelectorAll('.cl-hr-tile').forEach((tile) => {
+      tile.onclick = () => {
+        document.querySelectorAll('.cl-hr-tile').forEach((t) => t.classList.remove('active'));
+        tile.classList.add('active');
+        document.getElementById('cl-hours').value = tile.dataset.hr;
+      };
+    });
+
+    document.getElementById('claim-form').onsubmit = async (e) => {
+      e.preventDefault();
+      try {
+        const isHol = document.getElementById('cl-holiday').checked;
+        await api('/api/objections', {
+          method: 'POST',
+          body: {
+            work_date: document.getElementById('cl-date').value,
+            objection_type: document.getElementById('cl-type').value,
+            requested_status: isHol ? 'holiday_work' : 'overtime',
+            requested_hours: document.getElementById('cl-hours').value,
+            reason: document.getElementById('cl-reason').value.trim()
+          }
+        });
+        closeSheet();
+        showToast('Bildiriminiz onaya gönderildi.', 'success');
+        await refreshPendingCount();
+        if (state.tab === 'claims') await loadCurrentTab();
+      } catch (err) {
+        showToast(err.message, 'error');
+      }
+    };
+  }
+
+  // =========================================================================
+  // 6. PROFILE, PASSWORD & UPDATER SHEETS
+  // =========================================================================
+  function openProfileSheet() {
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">${esc(state.user.full_name)}</h3>
+          <div class="sheet-sub">${esc(state.user.title)} • <span class="role-tag role-${esc(state.user.role)}">${esc(state.user.role_label)}</span></div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
+      </div>
+      <div class="menu-list">
+        <button type="button" class="menu-item" id="prof-pw">
+          <div class="menu-item-left">
+            <span class="menu-icon">🔑</span>
+            <div>
+              <div class="menu-item-title">4 Haneli Şifre Değiştir</div>
+              <div class="menu-item-sub">Giriş PIN kodunuzu güncelleyin</div>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </button>
+        <button type="button" class="menu-item" id="prof-upd">
+          <div class="menu-item-left">
+            <span class="menu-icon">⬇</span>
+            <div>
+              <div class="menu-item-title">Güncelleme Denetle</div>
+              <div class="menu-item-sub">Sürüm v${esc(state.appVersion)}</div>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </button>
+        <button type="button" class="menu-item" id="prof-logout">
+          <div class="menu-item-left">
+            <span class="menu-icon" style="background:var(--rose-soft);color:var(--rose);">⎋</span>
+            <div>
+              <div class="menu-item-title" style="color:var(--rose);">Çıkış Yap</div>
+              <div class="menu-item-sub">Oturumu güvenle kapat</div>
+            </div>
+          </div>
+        </button>
+      </div>
+    `);
+
+    document.getElementById('sh-close').onclick = closeSheet;
+    document.getElementById('prof-pw').onclick = openChangePasswordSheet;
+    document.getElementById('prof-upd').onclick = openUpdaterSheet;
+    document.getElementById('prof-logout').onclick = async () => {
+      await api('/api/logout', { method: 'POST' });
+      closeSheet();
+      state.user = null;
+      setStickyCta('');
+      document.getElementById('app-view').classList.add('hidden');
+      document.getElementById('login-view').classList.remove('hidden');
+      document.getElementById('login-password').value = '';
+    };
+  }
+
+  function openChangePasswordSheet() {
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">4 Haneli Şifre Değiştir</h3>
+          <div class="sheet-sub">Yalnızca 4 rakam giriniz</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
       <form id="pw-form">
         <div class="form-group">
-          <label class="form-label">Mevcut 4 Haneli Şifre</label>
+          <label class="form-label">Mevcut Şifre</label>
           <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="pw-cur" class="input tabular" required />
         </div>
         <div class="form-group">
-          <label class="form-label">Yeni 4 Haneli Şifre (Sadece Rakam)</label>
+          <label class="form-label">Yeni Şifre</label>
           <input type="password" inputmode="numeric" maxlength="4" pattern="\d{4}" id="pw-new" class="input tabular" required />
         </div>
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" id="m-cancel">İptal</button>
-          <button type="submit" class="btn btn-primary">Şifreyi Güncelle</button>
-        </div>
+        <button type="submit" class="btn btn-primary btn-block btn-lg">Şifreyi Güncelle</button>
       </form>
     `);
-    document.getElementById('m-close').onclick = closeModal;
-    document.getElementById('m-cancel').onclick = closeModal;
+
+    document.getElementById('sh-close').onclick = closeSheet;
     document.getElementById('pw-form').onsubmit = async (e) => {
       e.preventDefault();
       try {
@@ -1809,49 +2155,46 @@
             new_password: document.getElementById('pw-new').value
           }
         });
-        closeModal();
-        showToast('Şifreniz başarıyla güncellendi.', 'success');
+        closeSheet();
+        showToast('Şifreniz güncellendi.', 'success');
       } catch (err) {
         showToast(err.message, 'error');
       }
     };
   }
 
-  // --- In-App Updater Modal ---
-  async function openUpdaterModal() {
-    openModal(`
-      <div class="modal-header">
-        <h3 class="modal-title">Uygulama İçi Güncelleyici</h3>
-        <button type="button" class="btn btn-ghost btn-sm" id="m-close">✕</button>
+  async function openUpdaterSheet() {
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">Uygulama Güncelleme</h3>
+          <div class="sheet-sub">v${esc(state.appVersion)} • ${esc(state.githubRepo)}</div>
+        </div>
+        <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
-      <div id="updater-body" style="font-size:13.5px;color:var(--ink-secondary);">
-        GitHub Releases (${esc(state.githubRepo)}) kontrol ediliyor...
-      </div>
-      <div class="modal-footer">
-        <button type="button" class="btn btn-secondary" id="m-cancel">Kapat</button>
+      <div id="updater-body" style="font-size:14px;color:var(--ink-secondary);padding:8px 0;">
+        GitHub Releases kontrol ediliyor...
       </div>
     `);
-    document.getElementById('m-close').onclick = closeModal;
-    document.getElementById('m-cancel').onclick = closeModal;
+    document.getElementById('sh-close').onclick = closeSheet;
 
     try {
       const res = await api('/api/update/check');
       const body = document.getElementById('updater-body');
       if (res.has_update) {
         body.innerHTML = `
-          <div style="padding:12px;border-radius:10px;background:var(--emerald-soft);color:#065F46;font-weight:700;margin-bottom:12px;">
-            Yeni sürüm mevcut: v${esc(res.latest_version)} (Mevcut: v${esc(res.current_version)})
+          <div style="padding:12px;border-radius:12px;background:var(--emerald-soft);color:var(--emerald-ink);font-weight:800;margin-bottom:12px;">
+            Yeni sürüm mevcut: v${esc(res.latest_version)}
           </div>
-          <div style="margin-bottom:12px;white-space:pre-wrap;">${esc(res.release_notes || 'Yeni sürüm yayınlandı.')}</div>
-          <a href="${esc(res.html_url)}" target="_blank" class="btn btn-primary btn-block">Yeni Sürümü İndir / Görüntüle</a>
+          <div style="margin-bottom:14px;white-space:pre-wrap;font-size:13.5px;">${esc(res.release_notes || 'Yeni sürüm yayınlandı.')}</div>
+          <a href="${esc(res.html_url)}" target="_blank" class="btn btn-primary btn-block btn-lg">Yeni Sürümü İndir</a>
         `;
       } else {
         body.innerHTML = `
-          <div style="padding:12px;border-radius:10px;background:var(--primary-soft);color:var(--primary);font-weight:700;margin-bottom:10px;">
-            Uygulamanız güncel: v${esc(res.current_version)}
+          <div style="padding:12px;border-radius:12px;background:var(--navy-soft);color:var(--navy);font-weight:800;margin-bottom:10px;">
+            Uygulamanız güncel (v${esc(res.current_version)})
           </div>
-          <p>${esc(res.message || 'En son sürümü kullanıyorsunuz.')}</p>
-          <p style="margin-top:8px;font-size:12px;color:var(--muted);">Depo: <code>${esc(res.github_repo)}</code></p>
+          <p style="margin:0;">${esc(res.message || 'En son sürümü kullanıyorsunuz.')}</p>
         `;
       }
     } catch (err) {
