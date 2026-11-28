@@ -112,7 +112,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_mesai_bildir_requires_approval_before_adding(self):
         # Worker submits a Mesai Bildir claim for a holiday
         self.login("20000000101")
-        claim_date = "2026-11-29"
+        claim_date = "2026-11-28"
         res = self.client.post(
             "/api/objections",
             json={
@@ -272,6 +272,59 @@ class VardiyaTakipTest(unittest.TestCase):
         mine = next(x for x in objs if x["id"] == oid)
         self.assertEqual(mine["status"], "rejected")
         self.assertIn("17:00", mine["resolution_note"])
+
+    def test_login_lockout_after_5_failures(self):
+        c = vardiya_app.app.test_client()
+        vardiya_app._login_fails.clear()
+        for _ in range(5):
+            r = c.post("/api/login", json={"tc_no": "20000000101", "password": "0000"})
+            self.assertEqual(r.status_code, 401)
+        r = c.post("/api/login", json={"tc_no": "20000000101", "password": "1234"})
+        self.assertEqual(r.status_code, 429)
+        vardiya_app._login_fails.clear()
+        self.assertEqual(self.login("20000000101").status_code, 200)
+
+    def test_nan_hours_rejected_not_500(self):
+        self.login("10000000001")
+        r = self.client.post("/api/shifts", json={"user_id": 2, "work_date": "2026-11-20", "status": "overtime", "overtime_hours": "nan"})
+        self.assertEqual(r.status_code, 400)
+
+    def test_objection_validation_and_comma(self):
+        self.login("20000000101")
+        base = {"objection_type": "overtime_claim", "requested_status": "overtime", "reason": "deneme açıklama"}
+        self.assertEqual(self.client.post("/api/objections", json={**base, "work_date": "2030-01-01", "requested_hours": 2}).status_code, 400)
+        self.assertEqual(self.client.post("/api/objections", json={**base, "work_date": "2026-11-20", "requested_status": "BOGUS", "requested_hours": 2}).status_code, 400)
+        self.assertEqual(self.client.post("/api/objections", json={**base, "work_date": "2026-11-20", "requested_hours": "nan"}).status_code, 400)
+        self.assertEqual(self.client.post("/api/objections", json={**base, "work_date": "2026-11-20", "requested_hours": "2,5"}).status_code, 201)
+        self.assertEqual(self.client.post("/api/objections", json={**base, "work_date": "2026-11-20", "requested_hours": 2}).status_code, 409)
+
+    def test_closing_old_month_keeps_active_month(self):
+        self.login("10000000001")
+        before = self.client.get("/api/me").get_json()["active_month"]
+        self.client.post("/api/months/2026-09/close", json={})
+        self.assertEqual(self.client.get("/api/me").get_json()["active_month"], before)
+
+    def test_admin_cannot_deactivate_self(self):
+        self.login("10000000001")
+        me = self.client.get("/api/me").get_json()["user"]["id"]
+        self.assertEqual(self.client.put(f"/api/workers/{me}", json={"active": False}).status_code, 400)
+
+    def test_register_closed_in_live_mode(self):
+        vardiya_app.DEMO_MODE = False
+        try:
+            r = self.client.post("/api/register", json={"tc_no": "30000000999", "full_name": "Yeni Kisi", "birth_date": "1990-01-01", "phone": "05350000000", "password": "1234"})
+            self.assertEqual(r.status_code, 403)
+            self.assertFalse(self.client.get("/api/demo-accounts").get_json()["enabled"])
+        finally:
+            vardiya_app.DEMO_MODE = True
+
+    def test_admin_only_seed(self):
+        p = os.path.join(self.tmp_dir.name, "live.db")
+        db.init_db(p)
+        self.assertTrue(db.seed_admin_only("12345678901", "4321", db_path=p))
+        conn = db.get_conn(p)
+        self.assertEqual(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
+        conn.close()
 
 
 if __name__ == "__main__":
