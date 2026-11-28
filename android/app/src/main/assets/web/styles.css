@@ -1445,10 +1445,92 @@ button, input, select, textarea {
 .oc-ot { background: var(--amber-soft); color: var(--amber-ink); }
 .oc-hol { background: #FFEDD5; color: #9A3412; }
 .oc-lv { background: var(--sky-soft); color: var(--sky); }
+.oc-ex { background: #F3E8FF; color: #7C3AED; }
+.oc-sk { background: #CCFBF1; color: #0F766E; }
 .oc-ab { background: var(--rose-soft); color: var(--rose); }
 .open-cal-cell.selected .open-cal-badge {
   background: rgba(255, 255, 255, 0.2);
   color: #FDE68A;
+}
+
+.ot-pill-btn.has-excused {
+  background: #F3E8FF;
+  border-color: #DDD6FE;
+  color: #7C3AED;
+}
+
+.ot-pill-btn.has-sick {
+  background: #CCFBF1;
+  border-color: #99F6E4;
+  color: #0F766E;
+}
+
+.status-grid-5 {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.status-choice-btn {
+  height: 44px;
+  min-width: 0;
+  padding: 0 2px;
+  border-radius: 10px;
+  border: 1.5px solid var(--border-strong);
+  background: var(--surface);
+  color: var(--ink-secondary);
+  font-size: 11.5px;
+  font-weight: 800;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  line-height: 1.15;
+}
+
+.status-choice-btn.active-g { background: var(--emerald); border-color: var(--emerald); color: #fff; }
+.status-choice-btn.active-i { background: var(--sky); border-color: var(--sky); color: #fff; }
+.status-choice-btn.active-m { background: #7C3AED; border-color: #7C3AED; color: #fff; }
+.status-choice-btn.active-r { background: #0D9488; border-color: #0D9488; color: #fff; }
+.status-choice-btn.active-y { background: var(--rose); border-color: var(--rose); color: #fff; }
+
+.legend-note {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px 10px;
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--muted);
+  padding: 6px 8px;
+}
+
+.legend-note span {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.daily-reminder {
+  background: #FFFBEB;
+  border: 1.5px solid #FDE68A;
+  border-left: 4px solid var(--amber);
+  border-radius: var(--radius);
+  padding: 12px 13px;
+  margin-bottom: 12px;
+}
+
+.daily-reminder-title {
+  font-size: 13.5px;
+  font-weight: 800;
+  color: var(--amber-ink);
+}
+
+.daily-reminder-sub {
+  font-size: 12.5px;
+  color: var(--ink-secondary);
+  margin-top: 3px;
 }
 
 .name-text {

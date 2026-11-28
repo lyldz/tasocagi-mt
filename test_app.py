@@ -197,7 +197,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "2.3.0")
+        self.assertEqual(r.get_json()["version"], "2.4.0")
 
     def test_rejection_requires_reason_and_claim_requires_hours_and_reason(self):
         self.login("20000000101")

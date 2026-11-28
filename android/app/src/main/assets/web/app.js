@@ -17,13 +17,25 @@
   };
 
   const STATUS_META = {
-    normal: { label: 'Geldi', short: 'G' },
+    normal: { label: 'Geldi (G)', short: 'G' },
     overtime: { label: 'Fazla Mesai', short: '+' },
     holiday_work: { label: 'Bayram Mesaisi', short: 'B+' },
     shortage: { label: 'Eksik Mesai', short: '-' },
-    leave: { label: 'İzinli', short: 'İZ' },
-    absent: { label: 'Gelmedi', short: 'Y' }
+    leave: { label: 'İzinli (İ)', short: 'İ' },
+    excused: { label: 'Mazeretli (M)', short: 'M' },
+    sick_leave: { label: 'Raporlu (R)', short: 'R' },
+    absent: { label: 'Gelmedi (Y)', short: 'Y' }
   };
+
+  const LEGEND_HTML = `
+    <div class="legend-note">
+      <span><b class="open-cal-badge oc-g">G</b> Geldi</span>
+      <span><b class="open-cal-badge oc-lv">İ</b> İzinli</span>
+      <span><b class="open-cal-badge oc-ex">M</b> Mazeretli</span>
+      <span><b class="open-cal-badge oc-sk">R</b> Raporlu</span>
+      <span><b class="open-cal-badge oc-ab">Y</b> Gelmedi</span>
+    </div>
+  `;
 
   const OBJ_TYPE_LABELS = {
     overtime_claim: 'Mesai Bildirimi',
@@ -662,18 +674,39 @@
 
     const isTodaySel = state.selectedDate === state.today;
     const dayTitle = `${fmtDayShortTr(state.selectedDate)}${isTodaySel ? ' (Bugün)' : ''}`;
+    const missingCount = workers.filter((w) => state.bulkDraft[w.id]?.status === 'none').length;
+
+    const reminderHtml = (!closed && isTodaySel && missingCount > 0 && !state.reminderDismissed)
+      ? `
+        <div class="daily-reminder">
+          <div class="daily-reminder-title">Günlük Yoklama Hatırlatması</div>
+          <div class="daily-reminder-sub">
+            Bugün (${esc(fmtDayShortTr(state.today))}) için <strong>${missingCount} personel</strong> için Geldi (G), İzin (İ), Mazeret (M) veya Rapor (R) girişi yapılmadı.
+          </div>
+          <div style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn btn-amber btn-sm" id="btn-filter-missing">
+              ${state.onlyMissingToday ? 'Tümünü Göster' : `Eksikleri Göster (${missingCount})`}
+            </button>
+            <button type="button" class="btn btn-secondary btn-sm" id="btn-dismiss-rem">Kapat</button>
+          </div>
+        </div>
+      `
+      : '';
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
-      <section class="card" style="padding:12px 12px 10px;">
+      ${reminderHtml}
+
+      <section class="card" style="padding:12px 12px 6px;">
         <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
         <div class="mini-cal-grid" id="mgr-open-cal">${calCells}</div>
+        ${LEGEND_HTML}
       </section>
 
       <div class="today-bar">
         <div class="today-count tabular" id="today-present-count">${esc(dayTitle)} • 0/${workers.length}</div>
         ${!closed
-          ? `<button type="button" class="btn btn-emerald-soft btn-sm" id="btn-mark-all">Tümünü Geldi</button>`
+          ? `<button type="button" class="btn btn-emerald-soft btn-sm" id="btn-mark-all">Tümünü Geldi (G)</button>`
           : `<span class="status-badge badge-closed">Ay Kilitli</span>`
         }
       </div>
@@ -681,8 +714,27 @@
       <div id="today-worker-list" class="worker-list"></div>
     `;
 
+    const fltBtn = document.getElementById('btn-filter-missing');
+    if (fltBtn) {
+      fltBtn.onclick = () => {
+        state.onlyMissingToday = !state.onlyMissingToday;
+        renderManagerToday();
+      };
+    }
+    const disBtn = document.getElementById('btn-dismiss-rem');
+    if (disBtn) {
+      disBtn.onclick = () => {
+        state.reminderDismissed = true;
+        state.onlyMissingToday = false;
+        renderManagerToday();
+      };
+    }
+
     document.querySelectorAll('#mgr-open-cal .mini-cal-cell[data-iso]').forEach((btn) => {
-      btn.addEventListener('click', () => selectManagerDate(btn.dataset.iso));
+      btn.addEventListener('click', () => {
+        state.onlyMissingToday = false;
+        selectManagerDate(btn.dataset.iso);
+      });
     });
 
     const markAll = document.getElementById('btn-mark-all');
@@ -702,7 +754,8 @@
             method: 'POST',
             body: { work_date: state.selectedDate, entries }
           });
-          showToast(`${entries.length} personel Geldi olarak kaydedildi.`, 'success');
+          state.onlyMissingToday = false;
+          showToast(`${entries.length} personel Geldi (G) olarak kaydedildi.`, 'success');
           await loadCurrentTab();
         } catch (err) {
           showToast(err.message, 'error');
@@ -733,8 +786,12 @@
     const countEl = document.getElementById('today-present-count');
     if (countEl) countEl.textContent = `${dayTitle} • ${presentCount}/${workers.length}`;
 
+    const visibleWorkers = (state.onlyMissingToday && isTodaySel)
+      ? workers.filter((w) => state.bulkDraft[w.id]?.status === 'none')
+      : workers;
+
     const list = document.getElementById('today-worker-list');
-    list.innerHTML = workers.map((w) => {
+    list.innerHTML = visibleWorkers.map((w) => {
       const d = state.bulkDraft[w.id];
       const on = isPresentStatus(d.status);
       let pillText = '+ Mesai';
@@ -749,10 +806,16 @@
         pillText = `${fmtHours(d.overtime_hours)} sa`;
         pillCls = 'has-shortage';
       } else if (d.status === 'leave') {
-        pillText = 'İzinli';
+        pillText = 'İzin (İ)';
         pillCls = 'has-leave';
+      } else if (d.status === 'excused') {
+        pillText = 'Mazeret (M)';
+        pillCls = 'has-excused';
+      } else if (d.status === 'sick_leave') {
+        pillText = 'Rapor (R)';
+        pillCls = 'has-sick';
       } else if (d.status === 'absent') {
-        pillText = 'Gelmedi';
+        pillText = 'Yok (Y)';
         pillCls = 'has-absent';
       }
 
@@ -831,6 +894,8 @@
     let customMode = false;
 
     if (existing?.status === 'leave') statusGroup = 'leave';
+    else if (existing?.status === 'excused') statusGroup = 'excused';
+    else if (existing?.status === 'sick_leave') statusGroup = 'sick_leave';
     else if (existing?.status === 'absent') statusGroup = 'absent';
     else if (existing?.status === 'holiday_work') {
       statusGroup = 'present';
@@ -863,12 +928,14 @@
 
         <div class="form-group">
           <div class="sheet-section-head">
-            <span class="sheet-section-label">Durum</span>
+            <span class="sheet-section-label">Durum (Yalnızca Yönetici / Çavuş)</span>
           </div>
-          <div class="segmented-control">
-            <button type="button" class="seg-btn ${statusGroup === 'present' ? 'active-emerald' : ''}" data-sg="present">Geldi</button>
-            <button type="button" class="seg-btn ${statusGroup === 'leave' ? 'active-sky' : ''}" data-sg="leave">İzinli</button>
-            <button type="button" class="seg-btn ${statusGroup === 'absent' ? 'active-rose' : ''}" data-sg="absent">Gelmedi</button>
+          <div class="status-grid-5">
+            <button type="button" class="status-choice-btn ${statusGroup === 'present' ? 'active-g' : ''}" data-sg="present"><b>G</b><span>Geldi</span></button>
+            <button type="button" class="status-choice-btn ${statusGroup === 'leave' ? 'active-i' : ''}" data-sg="leave"><b>İ</b><span>İzin</span></button>
+            <button type="button" class="status-choice-btn ${statusGroup === 'excused' ? 'active-m' : ''}" data-sg="excused"><b>M</b><span>Mazeret</span></button>
+            <button type="button" class="status-choice-btn ${statusGroup === 'sick_leave' ? 'active-r' : ''}" data-sg="sick_leave"><b>R</b><span>Rapor</span></button>
+            <button type="button" class="status-choice-btn ${statusGroup === 'absent' ? 'active-y' : ''}" data-sg="absent"><b>Y</b><span>Yok</span></button>
           </div>
         </div>
 
@@ -992,6 +1059,10 @@
 
         if (statusGroup === 'leave') {
           finalStatus = 'leave';
+        } else if (statusGroup === 'excused') {
+          finalStatus = 'excused';
+        } else if (statusGroup === 'sick_leave') {
+          finalStatus = 'sick_leave';
         } else if (statusGroup === 'absent') {
           finalStatus = 'absent';
         } else {
@@ -1426,8 +1497,8 @@
         </div>
       </div>
 
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--muted);">
-        <span class="tabular">İzin: <strong>${rowSum.leave_days || 0}</strong> • Yok: <strong>${rowSum.absent_days || 0}</strong>${rowSum.holiday_overtime_hours ? ` • Bayram: <strong>+${fmtHours(rowSum.holiday_overtime_hours)} sa</strong>` : ''}</span>
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;font-size:12px;color:var(--muted);flex-wrap:wrap;">
+        <span class="tabular">İzin(İ): <strong>${rowSum.leave_days || 0}</strong> • Mazeret(M): <strong>${rowSum.excused_days || 0}</strong> • Rapor(R): <strong>${rowSum.sick_days || 0}</strong> • Yok(Y): <strong>${rowSum.absent_days || 0}</strong></span>
         ${!closed ? '<button type="button" class="btn btn-primary btn-sm" id="btn-add-worker-day">+ Gün Ekle</button>' : ''}
       </div>
 
@@ -2051,7 +2122,9 @@
         else if (sh.status === 'holiday_work') badgeHtml = `<span class="open-cal-badge oc-hol tabular">B+${fmtHours(sh.overtime_hours)}</span>`;
         else if (sh.status === 'normal') badgeHtml = `<span class="open-cal-badge oc-g">G</span>`;
         else if (sh.status === 'shortage') badgeHtml = `<span class="open-cal-badge oc-ab tabular">${fmtHours(sh.overtime_hours)}s</span>`;
-        else if (sh.status === 'leave') badgeHtml = `<span class="open-cal-badge oc-lv">İZ</span>`;
+        else if (sh.status === 'leave') badgeHtml = `<span class="open-cal-badge oc-lv">İ</span>`;
+        else if (sh.status === 'excused') badgeHtml = `<span class="open-cal-badge oc-ex">M</span>`;
+        else if (sh.status === 'sick_leave') badgeHtml = `<span class="open-cal-badge oc-sk">R</span>`;
         else if (sh.status === 'absent') badgeHtml = `<span class="open-cal-badge oc-ab">Y</span>`;
       }
       cells += `
@@ -2088,7 +2161,7 @@
     main.innerHTML = `
       ${alertsHtml}
 
-      <section class="card" style="padding:14px 12px;">
+      <section class="card" style="padding:14px 12px 8px;">
         <div class="mini-cal-head">
           <button type="button" class="mini-cal-arrow" id="w-prev-mo">‹</button>
           <div class="mini-cal-title">${esc(fmtMonthTr(state.selectedMonth))}</div>
@@ -2096,11 +2169,12 @@
         </div>
         <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
         <div class="open-cal-grid" id="worker-cal-grid">${cells}</div>
+        ${LEGEND_HTML}
       </section>
 
       <div style="text-align:center;font-size:12.5px;color:var(--muted);padding:4px 8px;">
         <div><strong>Mesai eklemek</strong> veya <strong>düzeltme göndermek</strong> için takvimden bir güne dokunun.</div>
-        <div class="tabular" style="margin-top:4px;">${s.days_worked} gün çalışıldı • ${fmtTL(rate.hourly_rate)}/saat</div>
+        <div class="tabular" style="margin-top:4px;">Geldi(G): <strong>${s.days_worked}</strong> • İzin(İ): <strong>${s.leave_days || 0}</strong> • Mazeret(M): <strong>${s.excused_days || 0}</strong> • Rapor(R): <strong>${s.sick_days || 0}</strong></div>
       </div>
     `;
 

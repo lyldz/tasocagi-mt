@@ -10,17 +10,19 @@
 
   const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
   const SESSION_KEY = 'tasocagi_mt_local_session_v121';
-  const APP_VERSION = '2.3.0';
+  const APP_VERSION = '2.4.0';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
   const STATUS_LABELS = {
-    normal: 'Normal Vardiya',
+    normal: 'Geldi (G)',
     overtime: 'Fazla Mesai',
     shortage: 'Eksik Mesai',
     holiday_work: 'Bayram / Tatil Mesaisi',
-    leave: 'İzinli / Raporlu',
-    absent: 'Gelmedi'
+    leave: 'İzinli (İ)',
+    excused: 'Mazeretli (M)',
+    sick_leave: 'Raporlu (R)',
+    absent: 'Gelmedi (Y)'
   };
 
   function pad2(n) { return String(n).padStart(2, '0'); }
@@ -199,6 +201,8 @@
         net_overtime_hours: Number((overtime_hours - shortage_hours).toFixed(2)),
         estimated_gross_tl: Number((eff * db.meta.hourly_rate).toFixed(2)),
         leave_days: list.filter((s) => s.status === 'leave').length,
+        excused_days: list.filter((s) => s.status === 'excused').length,
+        sick_days: list.filter((s) => s.status === 'sick_leave').length,
         absent_days: list.filter((s) => s.status === 'absent').length
       };
     });
@@ -356,6 +360,8 @@
             effective_paid_hours: eff,
             estimated_gross_tl: Number((eff * db.meta.hourly_rate).toFixed(2)),
             leave_days: myShifts.filter((s) => s.status === 'leave').length,
+            excused_days: myShifts.filter((s) => s.status === 'excused').length,
+            sick_days: myShifts.filter((s) => s.status === 'sick_leave').length,
             absent_days: myShifts.filter((s) => s.status === 'absent').length
           }
         });
@@ -386,12 +392,12 @@
       }
       const st = body.status;
       let hrs = Number(body.overtime_hours || 0);
-      if (st === 'normal' || st === 'leave' || st === 'absent') hrs = 0;
+      if (st === 'normal' || st === 'leave' || st === 'excused' || st === 'sick_leave' || st === 'absent') hrs = 0;
       else if (st === 'shortage') hrs = -Math.abs(hrs || 1);
       else hrs = Math.abs(hrs || 1);
       const rec = { id: idx >= 0 ? db.shifts[idx].id : db.nextIds.shift++, user_id: uid, work_date: wd, month_key: mk, status: st, overtime_hours: hrs, note: String(body.note || ''), updated_by: me.id, updated_at: nowStr() };
       if (idx >= 0) db.shifts[idx] = rec; else db.shifts.push(rec);
-      addLog(db, me, idx >= 0 ? 'VARDIYA_GUNCELLE' : 'VARDIYA_EKLE', { target_user_id: uid, target_user_name: target?.full_name || '', work_date: wd, after_value: `${STATUS_LABELS[st]} (${hrs} sa)`, detail: 'Takvimden kaydedildi.' });
+      addLog(db, me, idx >= 0 ? 'VARDIYA_GUNCELLE' : 'VARDIYA_EKLE', { target_user_id: uid, target_user_name: target?.full_name || '', work_date: wd, after_value: `${STATUS_LABELS[st] || st} (${hrs} sa)`, detail: 'Takvimden kaydedildi.' });
       saveDb(db);
       return jsonResp({ ok: true });
     }
@@ -410,7 +416,7 @@
           return;
         }
         let hrs = Number(e.overtime_hours || 0);
-        if (e.status === 'normal' || e.status === 'leave' || e.status === 'absent') hrs = 0;
+        if (e.status === 'normal' || e.status === 'leave' || e.status === 'excused' || e.status === 'sick_leave' || e.status === 'absent') hrs = 0;
         else if (e.status === 'shortage') hrs = -Math.abs(hrs || 1);
         else hrs = Math.abs(hrs || 1);
         const rec = { id: idx >= 0 ? db.shifts[idx].id : db.nextIds.shift++, user_id: uid, work_date: wd, month_key: mk, status: e.status, overtime_hours: hrs, note: String(e.note || ''), updated_by: me.id, updated_at: nowStr() };

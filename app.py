@@ -31,7 +31,7 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "2.3.0"
+APP_VERSION = "2.4.0"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
@@ -452,6 +452,8 @@ def api_get_shifts(user):
             shortage_hours = round(sum(abs(s["overtime_hours"]) for s in my_shifts if s["overtime_hours"] < 0), 2)
             net_overtime_hours = round(overtime_hours - shortage_hours, 2)
             leave_days = sum(1 for s in my_shifts if s["status"] == "leave")
+            excused_days = sum(1 for s in my_shifts if s["status"] == "excused")
+            sick_days = sum(1 for s in my_shifts if s["status"] == "sick_leave")
             absent_days = sum(1 for s in my_shifts if s["status"] == "absent")
             rate_info = get_overtime_rate_info(conn)
             h_mult = rate_info["holiday_multiplier"]
@@ -478,6 +480,8 @@ def api_get_shifts(user):
                         "effective_paid_hours": effective_paid_hours,
                         "estimated_gross_tl": estimated_gross_tl,
                         "leave_days": leave_days,
+                        "excused_days": excused_days,
+                        "sick_days": sick_days,
                         "absent_days": absent_days,
                     },
                 }
@@ -536,7 +540,7 @@ def _normalize_shift_payload(status: str, overtime_hours_raw) -> tuple[str, floa
 
     if status == "normal":
         hrs = 0.0
-    elif status in ("leave", "absent"):
+    elif status in ("leave", "excused", "sick_leave", "absent"):
         hrs = 0.0
     elif status in ("overtime", "holiday_work"):
         hrs = abs(hrs)

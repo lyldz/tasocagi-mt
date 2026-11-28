@@ -23,8 +23,10 @@ STATUS_LABELS = {
     "overtime": "Fazla Mesai",
     "shortage": "Eksik Mesai",
     "holiday_work": "Tatil Mesaisi",
-    "leave": "İzinli / Raporlu",
-    "absent": "Gelmedi",
+    "leave": "İzinli (İ)",
+    "excused": "Mazeretli (M)",
+    "sick_leave": "Raporlu (R)",
+    "absent": "Gelmedi (Y)",
 }
 
 PRESENT_STATUSES = {"normal", "overtime", "shortage", "holiday_work"}
@@ -104,7 +106,7 @@ def init_db(db_path: str | None = None) -> None:
                 user_id INTEGER NOT NULL REFERENCES users(id) ON DELETE CASCADE,
                 work_date TEXT NOT NULL,
                 month_key TEXT NOT NULL,
-                status TEXT NOT NULL CHECK(status IN ('normal', 'overtime', 'shortage', 'holiday_work', 'leave', 'absent')),
+                status TEXT NOT NULL CHECK(status IN ('normal', 'overtime', 'shortage', 'holiday_work', 'leave', 'excused', 'sick_leave', 'absent')),
                 overtime_hours REAL NOT NULL DEFAULT 0.0,
                 note TEXT NOT NULL DEFAULT '',
                 updated_by INTEGER REFERENCES users(id),
@@ -553,6 +555,8 @@ def build_month_summary(conn: sqlite3.Connection, month_key: str) -> list[dict]:
         overtime_total = round(sum(e["overtime_hours"] for e in entries if e["overtime_hours"] > 0), 2)
         shortage_total = round(sum(abs(e["overtime_hours"]) for e in entries if e["overtime_hours"] < 0), 2)
         leave_days = sum(1 for e in entries if e["status"] == "leave")
+        excused_days = sum(1 for e in entries if e["status"] == "excused")
+        sick_days = sum(1 for e in entries if e["status"] == "sick_leave")
         absent_days = sum(1 for e in entries if e["status"] == "absent")
         summary.append(
             {
@@ -566,6 +570,8 @@ def build_month_summary(conn: sqlite3.Connection, month_key: str) -> list[dict]:
                 "shortage_hours": shortage_total,
                 "net_overtime_hours": round(overtime_total - shortage_total, 2),
                 "leave_days": leave_days,
+                "excused_days": excused_days,
+                "sick_days": sick_days,
                 "absent_days": absent_days,
             }
         )
