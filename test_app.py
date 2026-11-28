@@ -197,7 +197,19 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "2.4.0")
+        self.assertEqual(r.get_json()["version"], "2.4.1")
+
+    def test_tr_comma_decimal_overtime(self):
+        self.login("10000000001")
+        r = self.client.post(
+            "/api/shifts",
+            json={"user_id": 3, "work_date": "2026-11-26", "status": "overtime", "overtime_hours": "2,5", "note": "Virgüllü saat"},
+        )
+        self.assertEqual(r.status_code, 200)
+        sh = self.client.get("/api/shifts?month=2026-11").get_json()["shifts"]
+        hit = [s for s in sh if s["user_id"] == 3 and s["work_date"] == "2026-11-26"]
+        self.assertEqual(len(hit), 1)
+        self.assertEqual(hit[0]["overtime_hours"], 2.5)
 
     def test_rejection_requires_reason_and_claim_requires_hours_and_reason(self):
         self.login("20000000101")

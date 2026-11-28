@@ -31,7 +31,7 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "2.4.0"
+APP_VERSION = "2.4.1"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
@@ -531,7 +531,10 @@ def _normalize_shift_payload(status: str, overtime_hours_raw) -> tuple[str, floa
     if status not in STATUS_LABELS:
         raise ValueError("Geçersiz vardiya durumu.")
     try:
-        hrs = float(overtime_hours_raw) if overtime_hours_raw not in (None, "") else 0.0
+        if overtime_hours_raw in (None, ""):
+            hrs = 0.0
+        else:
+            hrs = float(str(overtime_hours_raw).strip().replace(",", "."))
     except (ValueError, TypeError):
         raise ValueError("Mesai saati sayısal olmalıdır.")
 
