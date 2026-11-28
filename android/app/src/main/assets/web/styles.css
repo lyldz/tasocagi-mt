@@ -1644,3 +1644,62 @@ button, input, select, textarea {
   .app-shell { max-width: none; }
   .app-main { padding: 0; }
 }
+
+/* =========================================================================
+   PERSONEL TAKVİMİ — okunaklı sürüm (büyük hücre, kelime rozetleri, liste)
+   ========================================================================= */
+.wk-cal { gap: 4px; }
+.wk-cal .open-cal-cell { min-height: 68px; padding: 6px 1px; gap: 5px; border-radius: 10px; }
+.wk-cal .open-cal-cell .oc-num { font-size: 19px; }
+.wk-cal .open-cal-badge { font-size: 11px; padding: 3px 4px; border-radius: 6px; white-space: nowrap; max-width: 100%; }
+.wk-cal .open-cal-cell.today:not(.selected) { border-width: 2px; }
+
+.wk-legend {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px 10px;
+  padding: 12px 6px 6px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--ink);
+}
+.wk-legend span { display: inline-flex; align-items: center; gap: 8px; }
+.wk-dot { width: 16px; height: 16px; border-radius: 5px; display: inline-block; flex: none; }
+
+.wk-toggle {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+  background: var(--surface-soft);
+  border-radius: 12px;
+  padding: 4px;
+  margin: 4px 0 12px;
+}
+.wk-toggle-btn {
+  border: none;
+  background: transparent;
+  border-radius: 9px;
+  padding: 11px 0;
+  font-size: 16px;
+  font-weight: 700;
+  color: var(--muted);
+  cursor: pointer;
+}
+.wk-toggle-btn.active { background: var(--surface); color: var(--navy); box-shadow: var(--shadow-sm); }
+
+.wk-list { display: flex; flex-direction: column; gap: 8px; padding-bottom: 8px; }
+.wk-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  border-radius: 12px;
+  padding: 13px 12px;
+  cursor: pointer;
+  text-align: left;
+}
+.wk-row-date { font-size: 15.5px; font-weight: 700; color: var(--ink); }
+.wk-row-status { font-size: 15px; font-weight: 800; padding: 6px 10px; border-radius: 8px; text-align: right; white-space: nowrap; }

@@ -73,6 +73,7 @@
   };
 
   const state = {
+    workerView: 'calendar',
     user: null,
     appVersion: '2.1.0',
     githubRepo: 'lyldz/tasocagi-mt',
@@ -2090,6 +2091,84 @@
   // =========================================================================
   // 5. WORKER: ÖZETİM & TALEPLERİM (MOCKUP C)
   // =========================================================================
+  // Personel ekranı: harf yerine okunur kelimeler
+  function workerStatusInfo(sh) {
+    const h = fmtHours(sh.overtime_hours);
+    switch (sh.status) {
+      case 'normal': return { cls: 'oc-g', short: 'Geldi', long: 'Geldi' };
+      case 'overtime': return { cls: 'oc-ot', short: `+${h} sa`, long: `Mesai +${h} sa` };
+      case 'holiday_work': return { cls: 'oc-hol', short: `+${h} sa`, long: `Bayram +${h} sa` };
+      case 'shortage': return { cls: 'oc-ab', short: `${h} sa`, long: `Eksik ${h} sa` };
+      case 'leave': return { cls: 'oc-lv', short: 'İzin', long: 'İzinli' };
+      case 'excused': return { cls: 'oc-ex', short: 'Mazeret', long: 'Mazeretli' };
+      case 'sick_leave': return { cls: 'oc-sk', short: 'Rapor', long: 'Raporlu' };
+      case 'absent': return { cls: 'oc-ab', short: 'Yok', long: 'Gelmedi' };
+      default: return { cls: 'oc-g', short: '', long: sh.status };
+    }
+  }
+
+  const WORKER_LEGEND_HTML = `
+    <div class="wk-legend">
+      <span><i class="wk-dot oc-g"></i>Geldi</span>
+      <span><i class="wk-dot oc-ot"></i>Fazla mesai (+saat)</span>
+      <span><i class="wk-dot oc-lv"></i>İzin</span>
+      <span><i class="wk-dot oc-ex"></i>Mazeret</span>
+      <span><i class="wk-dot oc-sk"></i>Rapor</span>
+      <span><i class="wk-dot oc-ab"></i>Gelmedi</span>
+    </div>`;
+
+  function workerListHtml(shiftsByDate, totalDays, yr, mo) {
+    const rows = [];
+    for (let d = 1; d <= totalDays; d++) {
+      const iso = `${yr}-${mo}-${pad2(d)}`;
+      const sh = shiftsByDate[iso];
+      if (!sh) continue;
+      const info = workerStatusInfo(sh);
+      rows.push(`
+        <button type="button" class="wk-row" data-iso="${iso}">
+          <span class="wk-row-date">${esc(fmtDateWithWeekdayTr(iso))}</span>
+          <span class="wk-row-status ${info.cls}">${esc(info.long)}</span>
+        </button>`);
+    }
+    return rows.length
+      ? `<div class="wk-list">${rows.join('')}</div>`
+      : '<div style="text-align:center;padding:24px 8px;color:var(--muted);font-size:15px;">Bu ay için kayıt yok.</div>';
+  }
+
+  // Personel: bu ayın toplam mesai özeti (takvimin altında büyük kart)
+  function workerOvertimeCardHtml(s, data) {
+    const net = Number(s.net_overtime_hours || 0);
+    const normal = Number(s.normal_overtime_hours || 0);
+    const holiday = Number(s.holiday_overtime_hours || 0);
+    const shortage = Number(s.shortage_hours || 0);
+    const mult = Number((data.overtime_rate || state.overtimeRate || {}).holiday_multiplier || 2);
+    const monthName = fmtMonthTr(state.selectedMonth);
+    const headline = net > 0
+      ? `<div class="tabular" style="font-size:34px;font-weight:800;color:var(--amber-ink);line-height:1.1;">+${fmtHours(net)} <span style="font-size:18px;">saat</span></div>`
+      : net < 0
+        ? `<div class="tabular" style="font-size:34px;font-weight:800;color:var(--rose-ink);line-height:1.1;">${fmtHours(net)} <span style="font-size:18px;">saat</span></div>`
+        : `<div style="font-size:17px;font-weight:700;color:var(--ink);">Bu ay henüz fazla mesainiz yok</div>`;
+    const money = Number(s.estimated_gross_tl || 0) > 0
+      ? `<div class="tabular" style="margin-top:4px;font-size:14px;color:var(--muted);">Tahmini brüt: <strong>${esc(fmtTL(s.estimated_gross_tl))}</strong></div>`
+      : '';
+    const cell = (label, val) => `
+      <div style="flex:1;text-align:center;">
+        <div class="tabular" style="font-size:17px;font-weight:800;color:var(--ink);">${val}</div>
+        <div style="font-size:11.5px;color:var(--muted);margin-top:2px;">${label}</div>
+      </div>`;
+    return `
+      <section class="card" style="padding:16px 14px;margin-top:12px;text-align:center;">
+        <div style="font-size:12.5px;font-weight:700;color:var(--muted);margin-bottom:6px;">${esc(monthName)} • Toplam Fazla Mesai</div>
+        ${headline}
+        ${money}
+        <div style="display:flex;gap:8px;margin-top:14px;padding-top:12px;border-top:1px solid var(--border);">
+          ${cell('Normal mesai', `${fmtHours(normal)} sa`)}
+          ${cell(`Bayram (${mult}x)`, `${fmtHours(holiday)} sa`)}
+          ${cell('Eksik', `${fmtHours(shortage)} sa`)}
+        </div>
+      </section>`;
+  }
+
   function renderWorkerHome() {
     const data = state.shiftData;
     const s = data.my_summary;
@@ -2122,17 +2201,7 @@
     for (let d = 1; d <= totalDays; d++) {
       const iso = `${yr}-${mo}-${pad2(d)}`;
       const sh = shiftsByDate[iso];
-      let badgeHtml = '';
-      if (sh) {
-        if (sh.status === 'overtime') badgeHtml = `<span class="open-cal-badge oc-ot tabular">+${fmtHours(sh.overtime_hours)}s</span>`;
-        else if (sh.status === 'holiday_work') badgeHtml = `<span class="open-cal-badge oc-hol tabular">B+${fmtHours(sh.overtime_hours)}</span>`;
-        else if (sh.status === 'normal') badgeHtml = `<span class="open-cal-badge oc-g">G</span>`;
-        else if (sh.status === 'shortage') badgeHtml = `<span class="open-cal-badge oc-ab tabular">${fmtHours(sh.overtime_hours)}s</span>`;
-        else if (sh.status === 'leave') badgeHtml = `<span class="open-cal-badge oc-lv">İ</span>`;
-        else if (sh.status === 'excused') badgeHtml = `<span class="open-cal-badge oc-ex">M</span>`;
-        else if (sh.status === 'sick_leave') badgeHtml = `<span class="open-cal-badge oc-sk">R</span>`;
-        else if (sh.status === 'absent') badgeHtml = `<span class="open-cal-badge oc-ab">Y</span>`;
-      }
+      const badgeHtml = sh ? `<span class="open-cal-badge ${workerStatusInfo(sh).cls} tabular">${esc(workerStatusInfo(sh).short)}</span>` : '';
       cells += `
         <button type="button" class="open-cal-cell ${iso === state.selectedDate ? 'selected' : ''} ${iso === state.today ? 'today' : ''}" data-iso="${iso}">
           <span class="oc-num tabular">${d}</span>
@@ -2173,14 +2242,22 @@
           <div class="mini-cal-title">${esc(fmtMonthTr(state.selectedMonth))}</div>
           <button type="button" class="mini-cal-arrow" id="w-next-mo">›</button>
         </div>
-        <div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
-        <div class="open-cal-grid" id="worker-cal-grid">${cells}</div>
-        ${LEGEND_HTML}
+        <div class="wk-toggle">
+          <button type="button" class="wk-toggle-btn ${state.workerView === 'calendar' ? 'active' : ''}" id="wk-view-cal">Takvim</button>
+          <button type="button" class="wk-toggle-btn ${state.workerView === 'list' ? 'active' : ''}" id="wk-view-list">Liste</button>
+        </div>
+        ${state.workerView === 'list'
+          ? workerListHtml(shiftsByDate, totalDays, yr, mo)
+          : `<div class="mini-cal-weekdays">${WEEKDAYS_TR.map((w) => `<div class="mini-cal-wd">${w}</div>`).join('')}</div>
+        <div class="open-cal-grid wk-cal" id="worker-cal-grid">${cells}</div>
+        ${WORKER_LEGEND_HTML}`}
       </section>
+
+      ${workerOvertimeCardHtml(s, data)}
 
       <div style="text-align:center;font-size:12.5px;color:var(--muted);padding:4px 8px;">
         <div><strong>Mesai eklemek</strong> veya <strong>düzeltme göndermek</strong> için takvimden bir güne dokunun.</div>
-        <div class="tabular" style="margin-top:4px;">Geldi(G): <strong>${s.days_worked}</strong> • İzin(İ): <strong>${s.leave_days || 0}</strong> • Mazeret(M): <strong>${s.excused_days || 0}</strong> • Rapor(R): <strong>${s.sick_days || 0}</strong></div>
+        <div class="tabular" style="margin-top:4px;">Geldi: <strong>${s.days_worked} gün</strong> • İzin: <strong>${s.leave_days || 0}</strong> • Mazeret: <strong>${s.excused_days || 0}</strong> • Rapor: <strong>${s.sick_days || 0}</strong></div>
       </div>
     `;
 
@@ -2211,7 +2288,9 @@
       state.selectedDate = state.today.startsWith(state.selectedMonth) ? state.today : `${state.selectedMonth}-01`;
       await loadCurrentTab();
     };
-    document.querySelectorAll('#worker-cal-grid .open-cal-cell[data-iso]').forEach((btn) => {
+    document.getElementById('wk-view-cal').onclick = () => { state.workerView = 'calendar'; renderWorkerHome(); };
+    document.getElementById('wk-view-list').onclick = () => { state.workerView = 'list'; renderWorkerHome(); };
+    document.querySelectorAll('#worker-cal-grid .open-cal-cell[data-iso], .wk-row[data-iso]').forEach((btn) => {
       btn.onclick = () => {
         const iso = btn.dataset.iso;
         state.selectedDate = iso;

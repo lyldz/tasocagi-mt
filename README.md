@@ -1,4 +1,4 @@
-# Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip Uygulaması (v2.5.0)
+# Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip Uygulaması (v2.5.1)
 
 Ilgın Belediyesi Fen İşleri bünyesindeki 20 kişilik taş ocağı kadrosu için geliştirilmiş vardiya, fazla mesai, bayram çarpanı, itiraz/onay, ay sonu kesimi ve resmi Word (`.docx`) / Excel (`.xlsx`) paylaşım uygulaması.
 
@@ -19,7 +19,7 @@ Ilgın Belediyesi Fen İşleri bünyesindeki 20 kişilik taş ocağı kadrosu i�
   - **Değişiklik Kayıtları (Audit Log)**: Her değişiklik *Önceki → Yeni* şeklinde loglanır; yalnızca Yönetici ve Çavuş görebilir.
   - **Yönetici Yetki Devri**: Yönetici dilediği personele Çavuş (veri giriş/onay/paylaşım) yetkisi verebilir veya geri alabilir.
   - **Ay Sonu Kesimi & 3 Aylık Kayıt Politikası**: Ay kesildiğinde kilitlenir, yeni aya geçilir; 3 aydan eski kayıtlar otomatik silinir.
-  - **Android APK + Uygulama İçi Güncelleyici (`v2.5.0`)**: GitHub Releases (`lyldz/tasocagi-mt`) üzerinden yeni sürüm kontrolü ve cihaz içi sunucusuz deneme modu.
+  - **Android APK + Uygulama İçi Güncelleyici (`v2.5.1`)**: GitHub Releases (`lyldz/tasocagi-mt`) üzerinden yeni sürüm kontrolü ve cihaz içi sunucusuz deneme modu.
 
 ## Sunucuda Çalıştırma
 
