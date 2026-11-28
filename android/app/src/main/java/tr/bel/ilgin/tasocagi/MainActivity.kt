@@ -200,9 +200,9 @@ class MainActivity : AppCompatActivity() {
 
     root.addView(swipeRefresh)
 
-    // Proper insets on Android 15 (API 35) edge-to-edge devices
+    // Proper insets on Android 15 (API 35) edge-to-edge devices including IME keyboard (B2)
     ViewCompat.setOnApplyWindowInsetsListener(root) { v, insets ->
-      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars())
+      val bars = insets.getInsets(WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.ime())
       v.setPadding(bars.left, bars.top, bars.right, bars.bottom)
       insets
     }
@@ -229,7 +229,16 @@ class MainActivity : AppCompatActivity() {
     AppUpdater.checkForUpdate(this, silentIfUpToDate = true)
   }
 
+  override fun onDestroy() {
+    if (::webView.isInitialized) {
+      (webView.parent as? android.view.ViewGroup)?.removeView(webView)
+      webView.destroy()
+    }
+    super.onDestroy()
+  }
+
   private fun showServerModeDialog() {
+    if (isFinishing || isDestroyed) return
     val current = prefs.getString(KEY_SERVER_URL, "") ?: ""
     val input = EditText(this).apply {
       setText(current)
@@ -270,16 +279,19 @@ class MainActivity : AppCompatActivity() {
     Toast.makeText(this, "$fileName hazırlanıyor...", Toast.LENGTH_SHORT).show()
 
     Thread {
+      var conn: HttpURLConnection? = null
       try {
         val outFile = File(cacheDir, fileName)
-        val conn = (URL(url).openConnection() as HttpURLConnection).apply {
+        conn = (URL(url).openConnection() as HttpURLConnection).apply {
           if (!cookie.isNullOrBlank()) setRequestProperty("Cookie", cookie)
           connectTimeout = 10000
           readTimeout = 20000
         }
         if (conn.responseCode != 200) {
           runOnUiThread {
-            Toast.makeText(this, "Bu dosyayı indirme yetkiniz yok.", Toast.LENGTH_SHORT).show()
+            if (!isFinishing && !isDestroyed) {
+              Toast.makeText(this, "Bu dosyayı indirme yetkiniz yok.", Toast.LENGTH_SHORT).show()
+            }
           }
           return@Thread
         }
@@ -296,12 +308,18 @@ class MainActivity : AppCompatActivity() {
           addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         runOnUiThread {
-          startActivity(Intent.createChooser(shareIntent, "WhatsApp veya uygulama ile paylaş"))
+          if (!isFinishing && !isDestroyed) {
+            startActivity(Intent.createChooser(shareIntent, "WhatsApp veya uygulama ile paylaş"))
+          }
         }
       } catch (_: Exception) {
         runOnUiThread {
-          Toast.makeText(this, "Dosya indirilemedi.", Toast.LENGTH_SHORT).show()
+          if (!isFinishing && !isDestroyed) {
+            Toast.makeText(this, "Dosya indirilemedi.", Toast.LENGTH_SHORT).show()
+          }
         }
+      } finally {
+        conn?.disconnect()
       }
     }.start()
   }

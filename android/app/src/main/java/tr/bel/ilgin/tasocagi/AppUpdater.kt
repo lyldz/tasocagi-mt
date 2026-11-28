@@ -22,8 +22,8 @@ object AppUpdater {
   )
 
   fun isNewerVersion(latest: String, current: String): Boolean {
-    val l = latest.trim().removePrefix("v").removePrefix("V").split(".").map { it.toIntOrNull() ?: 0 }
-    val c = current.trim().removePrefix("v").removePrefix("V").split(".").map { it.toIntOrNull() ?: 0 }
+    val l = latest.trim().removePrefix("v").removePrefix("V").split("-")[0].split(".").map { it.toIntOrNull() ?: 0 }
+    val c = current.trim().removePrefix("v").removePrefix("V").split("-")[0].split(".").map { it.toIntOrNull() ?: 0 }
     val maxLen = maxOf(l.size, c.size)
     for (i in 0 until maxLen) {
       val lv = l.getOrElse(i) { 0 }
@@ -33,10 +33,14 @@ object AppUpdater {
     return false
   }
 
+  private fun isActivityAlive(activity: Activity): Boolean =
+    !activity.isFinishing && !activity.isDestroyed
+
   fun checkForUpdate(activity: Activity, silentIfUpToDate: Boolean = false) {
     Thread {
+      var conn: HttpURLConnection? = null
       try {
-        val conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
+        conn = (URL(LATEST_RELEASE_API).openConnection() as HttpURLConnection).apply {
           requestMethod = "GET"
           connectTimeout = 6000
           readTimeout = 6000
@@ -47,6 +51,7 @@ object AppUpdater {
         if (code != 200) {
           if (!silentIfUpToDate) {
             activity.runOnUiThread {
+              if (!isActivityAlive(activity)) return@runOnUiThread
               Toast.makeText(
                 activity,
                 "Mevcut sürüm (v${BuildConfig.VERSION_NAME}) günceldir.",
@@ -82,6 +87,7 @@ object AppUpdater {
           .take(450)
         val info = ReleaseInfo(tag.removePrefix("v").removePrefix("V"), cleanNotes, apkUrl)
         activity.runOnUiThread {
+          if (!isActivityAlive(activity)) return@runOnUiThread
           if (isNewerVersion(info.version, BuildConfig.VERSION_NAME) && !info.apkUrl.isNullOrBlank()) {
             AlertDialog.Builder(activity)
               .setTitle("Yeni Güncelleme: v${info.version}")
@@ -102,14 +108,18 @@ object AppUpdater {
       } catch (_: Exception) {
         if (!silentIfUpToDate) {
           activity.runOnUiThread {
+            if (!isActivityAlive(activity)) return@runOnUiThread
             Toast.makeText(activity, "Güncelleme kontrolü yapılamadı. İnternet bağlantınızı kontrol edin.", Toast.LENGTH_SHORT).show()
           }
         }
+      } finally {
+        conn?.disconnect()
       }
     }.start()
   }
 
   private fun downloadAndInstallApk(activity: Activity, apkUrl: String, version: String) {
+    if (!isActivityAlive(activity)) return
     val progressDialog = AlertDialog.Builder(activity)
       .setTitle("Güncelleme İndiriliyor")
       .setMessage("Taş Ocağı Takip v$version indiriliyor, lütfen bekleyin...")
@@ -118,12 +128,16 @@ object AppUpdater {
     progressDialog.show()
 
     Thread {
+      var conn: HttpURLConnection? = null
       try {
         val outFile = File(activity.cacheDir, "tasocagi-mt-v$version.apk")
-        val conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
+        conn = (URL(apkUrl).openConnection() as HttpURLConnection).apply {
           instanceFollowRedirects = true
           connectTimeout = 15000
           readTimeout = 30000
+        }
+        if (conn.responseCode !in 200..299) {
+          throw IllegalStateException("HTTP ${conn.responseCode}")
         }
         conn.inputStream.use { input ->
           FileOutputStream(outFile).use { output ->
@@ -141,14 +155,24 @@ object AppUpdater {
           addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
         activity.runOnUiThread {
-          progressDialog.dismiss()
-          activity.startActivity(intent)
+          if (progressDialog.isShowing && isActivityAlive(activity)) {
+            progressDialog.dismiss()
+          }
+          if (isActivityAlive(activity)) {
+            activity.startActivity(intent)
+          }
         }
       } catch (_: Exception) {
         activity.runOnUiThread {
-          progressDialog.dismiss()
-          Toast.makeText(activity, "APK indirilemedi. Tekrar deneyin.", Toast.LENGTH_LONG).show()
+          if (progressDialog.isShowing && isActivityAlive(activity)) {
+            progressDialog.dismiss()
+          }
+          if (isActivityAlive(activity)) {
+            Toast.makeText(activity, "APK indirilemedi. Tekrar deneyin.", Toast.LENGTH_LONG).show()
+          }
         }
+      } finally {
+        conn?.disconnect()
       }
     }.start()
   }

@@ -50,7 +50,7 @@ jobs:
           mkdir -p android/app/src/main/assets/web
           cp -r static/* android/app/src/main/assets/web/
 
-      - name: Build Android APK
+      - name: Run Android unit tests, Lint, and build APK
         working-directory: android
         env:
           TASOCAGI_KEYSTORE_PASS: ${{ secrets.TASOCAGI_KEYSTORE_PASS }}
@@ -58,7 +58,7 @@ jobs:
           TASOCAGI_KEY_PASS: ${{ secrets.TASOCAGI_KEY_PASS }}
         run: |
           chmod +x gradlew
-          ./gradlew assembleRelease
+          ./gradlew testDebugUnitTest lint assembleRelease
 
       - name: Clean temporary keystore
         if: always()
