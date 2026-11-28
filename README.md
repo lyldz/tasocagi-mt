@@ -1,11 +1,11 @@
-# Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip Uygulaması (v1.0.0)
+# Ilgın Belediyesi Fen İşleri — Taş Ocağı Vardiya Takip Uygulaması (v1.2.2)
 
 Ilgın Belediyesi Fen İşleri bünyesindeki 20 kişilik taş ocağı kadrosu için geliştirilmiş vardiya, fazla mesai, bayram çarpanı, itiraz/onay, ay sonu kesimi ve resmi Word (`.docx`) / Excel (`.xlsx`) paylaşım uygulaması.
 
 ## Öne Çıkan Özellikler
 
-- **20 Kişilik Kadro Yapısı**: 1 Yönetici (hem çalışan hem yönetici — **Lütfi Yıldız**), 1 Çavuş (hem çalışan hem çavuş) ve 18 Personel.
-- **TC Kimlik No + Şifre Zorunlu Giriş**: PBKDF2-SHA256 ile güvenli şifreleme.
+- **20 Kişilik Kadro Yapısı**: 1 Yönetici (hem çalışan hem yönetici — **Lütfi Yıldız**), 1 Çavuş (hem çalışan hem çavuş) ve 18 Personel (İŞKUR / Geçici / Kadrolu renk etiketleriyle).
+- **TC Kimlik No + 4 Haneli Sayısal Şifre (PIN)**: İlk girişte zorunlu TC, Ad Soyad, Doğum Tarihi, Telefon + 4 haneli şifre ile kayıt; hatalı TC'yi Yönetici düzeltebilir.
 - **Personel Ekranı (Sade & Gizlilik Odaklı)**:
   - Büyük özet kart: *"Bu ay henüz fazla mesainiz yok"* veya *"Şu an bu ay ekstra X saat çalıştınız"*.
   - 6 ayda bir güncellenen mesai saat ücreti ve **Bayram/Resmi Tatil çarpanı (`2x`)** ile **kesintisiz** hesaplama.
@@ -19,7 +19,7 @@ Ilgın Belediyesi Fen İşleri bünyesindeki 20 kişilik taş ocağı kadrosu i�
   - **Değişiklik Kayıtları (Audit Log)**: Her değişiklik *Önceki → Yeni* şeklinde loglanır; yalnızca Yönetici ve Çavuş görebilir.
   - **Yönetici Yetki Devri**: Yönetici dilediği personele Çavuş (veri giriş/onay/paylaşım) yetkisi verebilir veya geri alabilir.
   - **Ay Sonu Kesimi & 3 Aylık Kayıt Politikası**: Ay kesildiğinde kilitlenir, yeni aya geçilir; 3 aydan eski kayıtlar otomatik silinir.
-  - **Uygulama İçi Güncelleyici (`v1.0.0`)**: GitHub Releases (`lyldz/tasocagi-mt`) üzerinden yeni sürüm kontrolü.
+  - **Android APK + Uygulama İçi Güncelleyici (`v1.2.2`)**: GitHub Releases (`lyldz/tasocagi-mt`) üzerinden yeni sürüm kontrolü ve cihaz içi sunucusuz deneme modu.
 
 ## Sunucuda Çalıştırma
 
