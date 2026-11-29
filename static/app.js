@@ -954,22 +954,26 @@
         pillCls = 'has-absent';
       }
 
+      const off = !on && d.status !== 'none';   // İzin / Mazeret / Rapor / Yok => "Gelmedi"
+      const ABS = [['leave', 'İzin'], ['excused', 'Mazeret'], ['sick_leave', 'Rapor'], ['absent', 'Yok']];
       return `
-        <div class="worker-card" data-uid="${w.id}">
+        <div class="worker-card ${off ? 'is-off' : ''}" data-uid="${w.id}">
           <div class="worker-card-info" data-act="sheet">
             <div class="worker-card-name">${esc(w.full_name)} ${renderEmpDot(w)}</div>
             <div class="worker-card-sub">${esc(w.title)}${d.note ? ` • ${esc(d.note)}` : ''}</div>
           </div>
           ${!closed ? `
             <div class="worker-card-actions">
-              <button type="button" class="geldi-toggle ${on ? 'on' : ''}" data-act="toggle" aria-pressed="${on}">
-                <span>Geldi</span>
+              <button type="button" class="geldi-toggle ${on ? 'on' : ''} ${off ? 'off-red' : ''}" data-act="toggle" aria-pressed="${on}">
+                <span>${off ? 'Gelmedi' : 'Geldi'}</span>
                 <span class="knob"></span>
               </button>
-              <button type="button" class="ot-pill-btn tabular ${pillCls}" data-act="sheet">
-                ${pillText}
-              </button>
+              ${off ? '' : `<button type="button" class="ot-pill-btn tabular ${pillCls}" data-act="sheet">${pillText}</button>`}
             </div>
+            ${off ? `
+              <div class="absence-row" role="group" aria-label="Gelmeme nedeni">
+                ${ABS.map(([k, label]) => `<button type="button" class="absence-chip abs-${k} ${d.status === k ? 'sel' : ''}" data-act="absence" data-status="${k}">${label}</button>`).join('')}
+              </div>` : ''}
           ` : `
             <span class="status-badge ${on ? 'badge-open' : 'badge-muted'}">
               ${d.status === 'none' ? 'Girilmedi' : (pillCls ? pillText : 'Geldi')}
@@ -989,11 +993,12 @@
           const cur = state.bulkDraft[uid];
           try {
             if (isPresentStatus(cur.status)) {
+              // Geldi -> Gelmedi: varsayılan "Yok", sebep aşağıdaki seçeneklerden seçilir
               await api('/api/shifts', {
-                method: 'DELETE',
-                body: { user_id: uid, work_date: state.selectedDate }
+                method: 'POST',
+                body: { user_id: uid, work_date: state.selectedDate, status: 'absent', overtime_hours: 0, note: cur.note || '' }
               });
-              state.bulkDraft[uid] = { status: 'none', overtime_hours: 0, note: '' };
+              state.bulkDraft[uid] = { status: 'absent', overtime_hours: 0, note: cur.note || '' };
             } else {
               await api('/api/shifts', {
                 method: 'POST',
@@ -1007,6 +1012,26 @@
             showToast(err.message, 'error');
             toggleBtn.disabled = false;
           }
+        });
+        card.querySelectorAll('[data-act="absence"]').forEach((chip) => {
+          chip.addEventListener('click', async () => {
+            const status = chip.dataset.status;
+            if (state.bulkDraft[uid].status === status) return;
+            card.querySelectorAll('[data-act="absence"]').forEach((c) => { c.disabled = true; });
+            try {
+              const note = state.bulkDraft[uid].note || '';
+              await api('/api/shifts', {
+                method: 'POST',
+                body: { user_id: uid, work_date: state.selectedDate, status, overtime_hours: 0, note }
+              });
+              state.bulkDraft[uid] = { status, overtime_hours: 0, note };
+              state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+              renderManagerToday();
+            } catch (err) {
+              showToast(err.message, 'error');
+              card.querySelectorAll('[data-act="absence"]').forEach((c) => { c.disabled = false; });
+            }
+          });
         });
         card.querySelectorAll('[data-act="sheet"]').forEach((el) => {
           el.addEventListener('click', () => {
