@@ -72,7 +72,7 @@ jobs:
       - name: Prepare APK artifact
         run: |
           TAG="${{ inputs.release_tag || github.ref_name }}"
-          if [[ "$TAG" != [vV]* ]]; then TAG="v2.6.2-${GITHUB_SHA::7}"; fi
+          if [[ "$TAG" != [vV]* ]]; then TAG="v2.7.0-${GITHUB_SHA::7}"; fi
           cp android/app/build/outputs/apk/release/app-release.apk "tasocagi-mt-${TAG}.apk"
 
       - name: Upload APK artifact
