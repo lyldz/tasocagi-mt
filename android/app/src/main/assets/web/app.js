@@ -1014,7 +1014,7 @@
           }
         });
         const ABS_LABEL = { leave: 'İzin', excused: 'Mazeret', sick_leave: 'Rapor', absent: 'Yok' };
-        const saveAbsenceDays = async (status, days) => {
+        const saveAbsenceDays = async (status, days, btn) => {
           const note = state.bulkDraft[uid].note || '';
           let done = 0;
           try {
@@ -1024,6 +1024,7 @@
                 body: { user_id: uid, work_date: addDaysIso(state.selectedDate, i), status, overtime_hours: 0, note }
               });
               done++;
+              if (btn) btn.textContent = `${done}/${days}`;
             }
             showToast(`${worker.full_name}: ${done} gün ${ABS_LABEL[status]} işlendi`, 'success');
           } catch (err) {
@@ -1034,6 +1035,7 @@
           renderManagerToday();
         };
 
+        const QUICK_DAYS = { leave: [7, 10, 14], excused: [1, 2], sick_leave: [5, 10, 15, 30] };
         const openDaysBox = (status) => {
           card.querySelectorAll('[data-act="absence"]').forEach((c) => c.classList.toggle('sel', c.dataset.status === status));
           card.querySelector('.absence-days')?.remove();
@@ -1043,15 +1045,16 @@
             <div class="ad-label">Kaç gün ${ABS_LABEL[status]}?</div>
             <div class="ad-ctl">
               <button type="button" class="ad-step" data-d="-1" aria-label="Azalt">−</button>
-              <input type="number" class="ad-input tabular" inputmode="numeric" min="1" max="60" value="1" aria-label="Gün sayısı" />
+              <input type="number" class="ad-input tabular" inputmode="numeric" min="1" max="366" value="1" aria-label="Gün sayısı" />
               <button type="button" class="ad-step" data-d="1" aria-label="Artır">+</button>
               <button type="button" class="btn btn-primary ad-apply">Uygula</button>
             </div>
+            ${(QUICK_DAYS[status] || []).length ? `<div class="ad-quick">${QUICK_DAYS[status].map((n) => `<button type="button" class="ad-q" data-n="${n}">${n} gün</button>`).join('')}</div>` : ''}
             <div class="ad-range"></div>`;
           card.appendChild(box);
           const input = box.querySelector('.ad-input');
           const range = box.querySelector('.ad-range');
-          const read = () => Math.max(1, Math.min(60, parseInt(input.value, 10) || 1));
+          const read = () => Math.max(1, Math.min(366, parseInt(input.value, 10) || 1));
           const refresh = () => {
             const n = read();
             range.textContent = n === 1
@@ -1059,13 +1062,16 @@
               : `${fmtDayShortTr(state.selectedDate)} → ${fmtDayShortTr(addDaysIso(state.selectedDate, n - 1))} (${n} gün)`;
           };
           box.querySelectorAll('.ad-step').forEach((btn) => {
-            btn.onclick = () => { input.value = Math.max(1, Math.min(60, read() + Number(btn.dataset.d))); refresh(); };
+            btn.onclick = () => { input.value = Math.max(1, Math.min(366, read() + Number(btn.dataset.d))); refresh(); };
+          });
+          box.querySelectorAll('.ad-q').forEach((btn) => {
+            btn.onclick = () => { input.value = btn.dataset.n; refresh(); };
           });
           input.addEventListener('input', refresh);
           input.addEventListener('focus', () => input.select());
           box.querySelector('.ad-apply').onclick = async (ev) => {
             ev.target.disabled = true;
-            await saveAbsenceDays(status, read());
+            await saveAbsenceDays(status, read(), ev.target);
           };
           refresh();
           input.focus();
