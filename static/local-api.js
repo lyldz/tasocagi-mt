@@ -10,7 +10,7 @@
 
   const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
   const SESSION_KEY = 'tasocagi_mt_local_session_v121';
-  const APP_VERSION = '2.5.1';
+  const APP_VERSION = '2.6.0';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
