@@ -486,6 +486,133 @@
     } catch (_) { /* ignore */ }
   }
 
+  // --- Hava Durumu (Ilgın / Konya — sabit konum, Open-Meteo) ---
+  const WEATHER_LAT = 38.2833;
+  const WEATHER_LON = 31.9167;
+  const WEATHER_CACHE_KEY = 'tasocagi_weather_v1';
+  const WEATHER_TTL_MS = 30 * 60 * 1000;
+  const WMO_TR = {
+    0: ['Açık', '☀️'], 1: ['Az bulutlu', '🌤️'], 2: ['Parçalı bulutlu', '⛅'], 3: ['Kapalı', '☁️'],
+    45: ['Sisli', '🌫️'], 48: ['Kırağılı sis', '🌫️'],
+    51: ['Hafif çisenti', '🌦️'], 53: ['Çisenti', '🌦️'], 55: ['Yoğun çisenti', '🌧️'],
+    56: ['Dondurucu çisenti', '🌧️'], 57: ['Dondurucu çisenti', '🌧️'],
+    61: ['Hafif yağmur', '🌦️'], 63: ['Yağmur', '🌧️'], 65: ['Kuvvetli yağmur', '🌧️'],
+    66: ['Dondurucu yağmur', '🌧️'], 67: ['Dondurucu yağmur', '🌧️'],
+    71: ['Hafif kar', '🌨️'], 73: ['Kar', '❄️'], 75: ['Yoğun kar', '❄️'], 77: ['Kar taneleri', '❄️'],
+    80: ['Sağanak', '🌦️'], 81: ['Sağanak', '🌧️'], 82: ['Kuvvetli sağanak', '⛈️'],
+    85: ['Kar sağanağı', '🌨️'], 86: ['Yoğun kar sağanağı', '🌨️'],
+    95: ['Gök gürültülü fırtına', '⛈️'], 96: ['Dolu ihtimalli fırtına', '⛈️'], 99: ['Dolu ihtimalli fırtına', '⛈️']
+  };
+  const wmo = (code) => WMO_TR[code] || ['—', '🌡️'];
+  const WEATHER_DAYS_TR = ['Pazar', 'Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi'];
+
+  function readWeatherCache() {
+    try {
+      const c = JSON.parse(localStorage.getItem(WEATHER_CACHE_KEY) || 'null');
+      return c && c.data && c.data.daily ? c : null;
+    } catch (_) { return null; }
+  }
+
+  async function fetchWeather() {
+    const cached = readWeatherCache();
+    if (cached && Date.now() - cached.ts < WEATHER_TTL_MS) return { ...cached, stale: false };
+    const url = 'https://api.open-meteo.com/v1/forecast'
+      + `?latitude=${WEATHER_LAT}&longitude=${WEATHER_LON}`
+      + '&current=temperature_2m,apparent_temperature,relative_humidity_2m,wind_speed_10m,weather_code'
+      + '&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max'
+      + '&timezone=Europe%2FIstanbul&forecast_days=7&wind_speed_unit=kmh';
+    try {
+      const ctrl = new AbortController();
+      const t = setTimeout(() => ctrl.abort(), 8000);
+      const res = await fetch(url, { signal: ctrl.signal });
+      clearTimeout(t);
+      if (!res.ok) throw new Error('weather http ' + res.status);
+      const data = await res.json();
+      if (!data || !data.daily || !data.current) throw new Error('weather payload');
+      const entry = { ts: Date.now(), data };
+      try { localStorage.setItem(WEATHER_CACHE_KEY, JSON.stringify(entry)); } catch (_) { /* ignore */ }
+      return { ...entry, stale: false };
+    } catch (_) {
+      if (cached) return { ...cached, stale: true };
+      return null;
+    }
+  }
+
+  function weatherTimeLabel(ts) {
+    const d = new Date(ts);
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
+  }
+
+  function weatherCardInner(w) {
+    if (!w) {
+      return `<div class="wx-main"><span class="wx-icon">🌡️</span>
+        <div><div class="wx-title">Ilgın, Konya</div><div class="wx-sub">Hava durumu alınamadı. Dokunup tekrar deneyin.</div></div></div>`;
+    }
+    const c = w.data.current;
+    const d = w.data.daily;
+    const [desc, icon] = wmo(c.weather_code);
+    return `
+      <div class="wx-main">
+        <span class="wx-icon">${icon}</span>
+        <div>
+          <div class="wx-title">Ilgın, Konya <span class="wx-temp tabular">${Math.round(c.temperature_2m)}°C</span></div>
+          <div class="wx-sub">${esc(desc)} • Bugün ${Math.round(d.temperature_2m_max[0])}° / ${Math.round(d.temperature_2m_min[0])}°${w.stale ? ' • çevrimdışı' : ''}</div>
+        </div>
+      </div>
+      <span class="wx-chev">Haftalık ›</span>`;
+  }
+
+  function openWeeklyWeatherSheet(w) {
+    if (!w) return;
+    const d = w.data.daily;
+    const c = w.data.current;
+    const rows = d.time.map((iso, i) => {
+      const [desc, icon] = wmo(d.weather_code[i]);
+      const [y, m, day] = iso.split('-').map(Number);
+      const dow = new Date(y, m - 1, day).getDay();
+      const label = i === 0 ? 'Bugün' : (i === 1 ? 'Yarın' : WEATHER_DAYS_TR[dow]);
+      return `
+        <div class="wx-row">
+          <div class="wx-row-day"><strong>${label}</strong><span class="tabular">${pad2(day)}.${pad2(m)}</span></div>
+          <div class="wx-row-ic">${icon}</div>
+          <div class="wx-row-desc">${esc(desc)}<small>💧 %${Math.round(d.precipitation_probability_max[i] ?? 0)} • 💨 ${Math.round(d.wind_speed_10m_max[i] ?? 0)} km/s</small></div>
+          <div class="wx-row-t tabular"><strong>${Math.round(d.temperature_2m_max[i])}°</strong> <span>${Math.round(d.temperature_2m_min[i])}°</span></div>
+        </div>`;
+    }).join('');
+    openSheet(`
+      <div class="sheet-header">
+        <div>
+          <h3 class="sheet-title">Ilgın, Konya — Haftalık Hava</h3>
+          <div class="header-sub">Şu an ${Math.round(c.temperature_2m)}°C • Hissedilen ${Math.round(c.apparent_temperature)}° • Nem %${Math.round(c.relative_humidity_2m)} • Rüzgâr ${Math.round(c.wind_speed_10m)} km/s</div>
+        </div>
+        <button type="button" class="sheet-close" id="wx-close">✕</button>
+      </div>
+      <div class="wx-list">${rows}</div>
+      <div class="wx-foot">Kaynak: Open-Meteo • Son güncelleme ${weatherTimeLabel(w.ts)}${w.stale ? ' (çevrimdışı veri)' : ''}</div>
+    `);
+    document.getElementById('wx-close').onclick = closeSheet;
+  }
+
+  // Ana ekranların en üstüne hava durumu kartını ekler (tüm roller görür).
+  async function mountWeather() {
+    const main = document.getElementById('main-content');
+    if (!main || document.getElementById('wx-card')) return;
+    const card = document.createElement('button');
+    card.type = 'button';
+    card.id = 'wx-card';
+    card.className = 'wx-card';
+    card.innerHTML = '<div class="wx-main"><span class="wx-icon">🌡️</span><div><div class="wx-title">Ilgın, Konya</div><div class="wx-sub">Hava durumu yükleniyor...</div></div></div>';
+    main.insertBefore(card, main.firstChild);
+    let current = null;
+    const load = async () => {
+      current = await fetchWeather();
+      if (!card.isConnected) return;
+      card.innerHTML = weatherCardInner(current);
+    };
+    card.onclick = () => { if (current) openWeeklyWeatherSheet(current); else load(); };
+    await load();
+  }
+
   // --- Top Header & Bottom Navigation ---
   function renderHeader(title, subtitle, rightHtml = '') {
     const header = document.getElementById('app-header');
@@ -720,6 +847,7 @@
 
       <div id="today-worker-list" class="worker-list"></div>
     `;
+    mountWeather();
 
     const fltBtn = document.getElementById('btn-filter-missing');
     if (fltBtn) {
@@ -2260,6 +2388,8 @@
         <div class="tabular" style="margin-top:4px;">Geldi: <strong>${s.days_worked} gün</strong> • İzin: <strong>${s.leave_days || 0}</strong> • Mazeret: <strong>${s.excused_days || 0}</strong> • Rapor: <strong>${s.sick_days || 0}</strong></div>
       </div>
     `;
+
+    mountWeather();
 
     document.querySelectorAll('.btn-alert-seen').forEach((btn) => {
       btn.onclick = () => {
