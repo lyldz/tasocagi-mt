@@ -1728,3 +1728,13 @@ button, input, select, textarea {
 .wx-row-t { font-size: 15px; text-align: right; }
 .wx-row-t span { color: var(--muted); font-size: 13.5px; }
 .wx-foot { margin-top: 10px; font-size: 11.5px; color: var(--muted); text-align: center; }
+
+/* --- Geldi / Gelmedi + gelmeme nedeni seçenekleri --- */
+.worker-card { flex-wrap: wrap; }
+.geldi-toggle.off-red { background: var(--rose-soft); border-color: var(--rose); color: var(--rose-ink); }
+.absence-row { flex: 1 0 100%; display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; padding-top: 8px; border-top: 1px dashed var(--border); }
+.absence-chip { height: 36px; border-radius: 10px; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--ink-secondary); font-size: 13px; font-weight: 700; cursor: pointer; }
+.absence-chip.sel.abs-leave { background: var(--sky-soft); border-color: var(--sky); color: var(--sky); }
+.absence-chip.sel.abs-excused { background: #EDE9FE; border-color: #7C3AED; color: #5B21B6; }
+.absence-chip.sel.abs-sick_leave { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-ink); }
+.absence-chip.sel.abs-absent { background: var(--rose-soft); border-color: var(--rose); color: var(--rose-ink); }
