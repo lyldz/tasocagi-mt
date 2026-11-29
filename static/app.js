@@ -1013,24 +1013,72 @@
             toggleBtn.disabled = false;
           }
         });
+        const ABS_LABEL = { leave: 'İzin', excused: 'Mazeret', sick_leave: 'Rapor', absent: 'Yok' };
+        const saveAbsenceDays = async (status, days) => {
+          const note = state.bulkDraft[uid].note || '';
+          let done = 0;
+          try {
+            for (let i = 0; i < days; i++) {
+              await api('/api/shifts', {
+                method: 'POST',
+                body: { user_id: uid, work_date: addDaysIso(state.selectedDate, i), status, overtime_hours: 0, note }
+              });
+              done++;
+            }
+            showToast(`${worker.full_name}: ${done} gün ${ABS_LABEL[status]} işlendi`, 'success');
+          } catch (err) {
+            showToast(done ? `${done} gün işlendi, sonra durdu: ${err.message}` : err.message, 'error');
+          }
+          state.bulkDraft[uid] = { status: done ? status : state.bulkDraft[uid].status, overtime_hours: 0, note };
+          state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
+          renderManagerToday();
+        };
+
+        const openDaysBox = (status) => {
+          card.querySelectorAll('[data-act="absence"]').forEach((c) => c.classList.toggle('sel', c.dataset.status === status));
+          card.querySelector('.absence-days')?.remove();
+          const box = document.createElement('div');
+          box.className = 'absence-days';
+          box.innerHTML = `
+            <div class="ad-label">Kaç gün ${ABS_LABEL[status]}?</div>
+            <div class="ad-ctl">
+              <button type="button" class="ad-step" data-d="-1" aria-label="Azalt">−</button>
+              <input type="number" class="ad-input tabular" inputmode="numeric" min="1" max="60" value="1" aria-label="Gün sayısı" />
+              <button type="button" class="ad-step" data-d="1" aria-label="Artır">+</button>
+              <button type="button" class="btn btn-primary ad-apply">Uygula</button>
+            </div>
+            <div class="ad-range"></div>`;
+          card.appendChild(box);
+          const input = box.querySelector('.ad-input');
+          const range = box.querySelector('.ad-range');
+          const read = () => Math.max(1, Math.min(60, parseInt(input.value, 10) || 1));
+          const refresh = () => {
+            const n = read();
+            range.textContent = n === 1
+              ? fmtDayShortTr(state.selectedDate)
+              : `${fmtDayShortTr(state.selectedDate)} → ${fmtDayShortTr(addDaysIso(state.selectedDate, n - 1))} (${n} gün)`;
+          };
+          box.querySelectorAll('.ad-step').forEach((btn) => {
+            btn.onclick = () => { input.value = Math.max(1, Math.min(60, read() + Number(btn.dataset.d))); refresh(); };
+          });
+          input.addEventListener('input', refresh);
+          input.addEventListener('focus', () => input.select());
+          box.querySelector('.ad-apply').onclick = async (ev) => {
+            ev.target.disabled = true;
+            await saveAbsenceDays(status, read());
+          };
+          refresh();
+          input.focus();
+        };
+
         card.querySelectorAll('[data-act="absence"]').forEach((chip) => {
           chip.addEventListener('click', async () => {
             const status = chip.dataset.status;
-            if (state.bulkDraft[uid].status === status) return;
+            if (status !== 'absent') { openDaysBox(status); return; }   // İzin / Mazeret / Rapor: gün sayısı sor
+            card.querySelector('.absence-days')?.remove();
+            if (state.bulkDraft[uid].status === 'absent') return;
             card.querySelectorAll('[data-act="absence"]').forEach((c) => { c.disabled = true; });
-            try {
-              const note = state.bulkDraft[uid].note || '';
-              await api('/api/shifts', {
-                method: 'POST',
-                body: { user_id: uid, work_date: state.selectedDate, status, overtime_hours: 0, note }
-              });
-              state.bulkDraft[uid] = { status, overtime_hours: 0, note };
-              state.shiftData = await api(`/api/shifts?month=${encodeURIComponent(state.selectedMonth)}`);
-              renderManagerToday();
-            } catch (err) {
-              showToast(err.message, 'error');
-              card.querySelectorAll('[data-act="absence"]').forEach((c) => { c.disabled = false; });
-            }
+            await saveAbsenceDays('absent', 1);
           });
         });
         card.querySelectorAll('[data-act="sheet"]').forEach((el) => {

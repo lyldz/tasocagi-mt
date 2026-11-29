@@ -1738,3 +1738,16 @@ button, input, select, textarea {
 .absence-chip.sel.abs-excused { background: #EDE9FE; border-color: #7C3AED; color: #5B21B6; }
 .absence-chip.sel.abs-sick_leave { background: var(--emerald-soft); border-color: var(--emerald); color: var(--emerald-ink); }
 .absence-chip.sel.abs-absent { background: var(--rose-soft); border-color: var(--rose); color: var(--rose-ink); }
+
+/* --- Çok günlük İzin / Mazeret / Rapor kutucuğu --- */
+.absence-days { flex: 1 0 100%; background: var(--surface-soft); border: 1px solid var(--border); border-radius: 12px; padding: 10px 12px; animation: adIn 0.16s ease-out; }
+@keyframes adIn { from { opacity: 0; transform: translateY(-4px); } to { opacity: 1; transform: none; } }
+.ad-label { font-size: 13px; font-weight: 700; color: var(--ink); margin-bottom: 8px; }
+.ad-ctl { display: flex; align-items: center; gap: 8px; }
+.ad-step { width: 40px; height: 40px; border-radius: 10px; border: 1.5px solid var(--border-strong); background: var(--surface); color: var(--navy); font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer; }
+.ad-input { width: 64px; height: 40px; text-align: center; font-size: 18px; font-weight: 800; color: var(--ink); border: 1.5px solid var(--border-strong); border-radius: 10px; background: #fff; -moz-appearance: textfield; }
+.ad-input::-webkit-outer-spin-button, .ad-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+.ad-apply { flex: 1; height: 40px; }
+.ad-range { margin-top: 8px; font-size: 12.5px; color: var(--muted); }
+.ad-apply { background: var(--navy); color: #fff; border: 0; border-radius: 10px; font-weight: 700; font-size: 15px; cursor: pointer; }
+.ad-apply:disabled { opacity: 0.6; }
