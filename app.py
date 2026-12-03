@@ -35,7 +35,7 @@ from db import (
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 STATIC_DIR = os.path.join(BASE_DIR, "static")
 
-APP_VERSION = "2.6.2"
+APP_VERSION = "2.7.0"
 APP_BUILD_DATE = "2026-11-27"
 GITHUB_REPO = os.environ.get("VARDIYA_GITHUB_REPO", "lyldz/tasocagi-mt")
 
@@ -161,6 +161,11 @@ def roles_required(*allowed_roles):
         return wrapper
 
     return decorator
+
+
+def wants_worker_view(user) -> bool:
+    """Personel rolü her zaman kendi verisini görür; Yönetici/Çavuş '?as=worker' ile çalışan ekranını (yalnız kendi verisi) önizleyebilir."""
+    return user["role"] == "worker" or request.args.get("as") == "worker"
 
 
 def is_month_closed(conn, month_key: str) -> bool:
@@ -468,7 +473,7 @@ def api_get_shifts(user):
         )
 
         # STRICT WORKER PRIVACY VIEW
-        if user["role"] == "worker":
+        if wants_worker_view(user):
             my_rows = conn.execute(
                 """
                 SELECT id, work_date, status, overtime_hours, note, updated_at
@@ -907,7 +912,7 @@ def api_get_objections(user):
             WHERE 1=1
         """
         params = []
-        if user["role"] == "worker":
+        if wants_worker_view(user):
             query += " AND o.user_id = ?"
             params.append(user["id"])
         if status_filter in ("pending", "approved", "rejected"):
@@ -925,7 +930,7 @@ def api_get_objections(user):
 
 
 @app.route("/api/objections", methods=["POST"])
-@roles_required("worker")
+@roles_required("worker", "admin", "foreman")
 def api_create_objection(user):
     data = request.get_json(silent=True) or {}
     work_date_str = str(data.get("work_date", "")).strip()

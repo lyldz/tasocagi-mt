@@ -10,7 +10,7 @@
 
   const STORAGE_KEY = 'tasocagi_mt_local_db_v121';
   const SESSION_KEY = 'tasocagi_mt_local_session_v121';
-  const APP_VERSION = '2.6.2';
+  const APP_VERSION = '2.7.0';
   const GITHUB_REPO = 'lyldz/tasocagi-mt';
   const PRESENT = new Set(['normal', 'overtime', 'shortage', 'holiday_work']);
   const ROLE_LABELS = { admin: 'Yönetici', foreman: 'Çavuş', worker: 'Personel' };
@@ -335,7 +335,7 @@
     if (path === '/api/shifts' && method === 'GET') {
       const mk = u.searchParams.get('month') || db.meta.active_month;
       const closed = db.closures[mk]?.status === 'closed';
-      if (me.role === 'worker') {
+      if (me.role === 'worker' || u.searchParams.get('as') === 'worker') {
         const myShifts = db.shifts.filter((s) => s.user_id === me.id && s.month_key === mk);
         const coworkers_by_date = {};
         myShifts.filter((s) => PRESENT.has(s.status)).forEach((s) => {
@@ -431,7 +431,7 @@
     }
 
     if (path === '/api/objections' && method === 'GET') {
-      const list = (me.role === 'worker' ? db.objections.filter((o) => o.user_id === me.id) : db.objections).map((o) => {
+      const list = ((me.role === 'worker' || u.searchParams.get('as') === 'worker') ? db.objections.filter((o) => o.user_id === me.id) : db.objections).map((o) => {
         const w = db.users.find((x) => x.id === o.user_id);
         const r = db.users.find((x) => x.id === o.resolved_by);
         const sh = db.shifts.find((s) => s.user_id === o.user_id && s.work_date === o.work_date);

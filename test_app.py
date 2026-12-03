@@ -197,7 +197,7 @@ class VardiyaTakipTest(unittest.TestCase):
     def test_in_app_updater_version_endpoint(self):
         r = self.client.get("/api/version")
         self.assertEqual(r.status_code, 200)
-        self.assertEqual(r.get_json()["version"], "2.6.2")
+        self.assertEqual(r.get_json()["version"], "2.7.0")
 
     def test_tr_comma_decimal_overtime(self):
         self.login("10000000001")
@@ -325,6 +325,24 @@ class VardiyaTakipTest(unittest.TestCase):
         conn = db.get_conn(p)
         self.assertEqual(conn.execute("SELECT COUNT(*) FROM users").fetchone()[0], 1)
         conn.close()
+
+    def test_admin_worker_view_preview_and_own_objection(self):
+        self.login("10000000001")
+        mgr = self.client.get("/api/shifts?month=2026-11").get_json()
+        self.assertIn("summary", mgr)
+        pv = self.client.get("/api/shifts?month=2026-11&as=worker").get_json()
+        self.assertIn("my_summary", pv)
+        self.assertNotIn("summary", pv)
+        # çalışanlar as=worker ile başkasının verisini göremez (parametre etkisiz, hep kendi verisi)
+        self.login("20000000101")
+        w = self.client.get("/api/shifts?month=2026-11&as=worker").get_json()
+        self.assertIn("my_summary", w)
+        # Yönetici personel görünümünde kendi mesai bildirimini açabilir
+        self.login("10000000001")
+        r = self.client.post("/api/objections", json={"work_date": "2026-11-28", "objection_type": "overtime_claim", "requested_status": "overtime", "requested_hours": 2, "reason": "yönetici kendi mesaisi"})
+        self.assertEqual(r.status_code, 201)
+        own = self.client.get("/api/objections?as=worker").get_json()["objections"]
+        self.assertTrue(all(o["user_id"] == self.client.get("/api/me").get_json()["user"]["id"] for o in own))
 
 
 if __name__ == "__main__":

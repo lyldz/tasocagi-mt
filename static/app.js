@@ -73,6 +73,7 @@
   };
 
   const state = {
+    viewAs: null,
     workerView: 'calendar',
     user: null,
     appVersion: '2.1.0',
@@ -226,6 +227,9 @@
     };
     if (cfg.body && typeof cfg.body !== 'string') {
       cfg.body = JSON.stringify(cfg.body);
+    }
+    if (state.viewAs === 'worker' && (!cfg.method || cfg.method === 'GET') && /^\/api\/(shifts|objections)(\?|$)/.test(url)) {
+      url += (url.includes('?') ? '&' : '?') + 'as=worker';
     }
     const resp = await fetch(url, cfg);
     const data = await resp.json().catch(() => ({}));
@@ -427,6 +431,7 @@
 
   function resetUserState() {
     state.user = null;
+    state.viewAs = null;
     state.selectedMonth = '';
     state.selectedDate = '';
     state.shiftData = null;
@@ -631,10 +636,37 @@
     document.getElementById('btn-open-profile').onclick = openProfileSheet;
   }
 
+  // Yönetici/Çavuş: çalışanların gördüğü ekranı (kendi verisiyle) önizleme
+  function inWorkerView() {
+    return Boolean(state.user) && (state.user.role === 'worker' || state.viewAs === 'worker');
+  }
+
+  async function setViewAs(mode) {
+    state.viewAs = mode === 'worker' ? 'worker' : null;
+    state.tab = inWorkerView() ? 'home' : 'today';
+    state.manageSub = 'menu';
+    renderBottomNav();
+    await loadCurrentTab();
+  }
+
+  function viewAsBannerHtml() {
+    if (!state.user || state.user.role === 'worker' || state.viewAs !== 'worker') return '';
+    return `
+      <div class="card" style="padding:10px 12px;margin-bottom:12px;background:var(--navy-soft);border-color:var(--navy);display:flex;align-items:center;justify-content:space-between;gap:10px;">
+        <div style="font-size:13.5px;font-weight:700;color:var(--navy);">Personel görünümündesiniz</div>
+        <button type="button" class="btn btn-primary btn-sm" id="btn-exit-view-as">Yönetici görünümüne dön</button>
+      </div>`;
+  }
+
+  function bindViewAsBanner() {
+    const b = document.getElementById('btn-exit-view-as');
+    if (b) b.onclick = () => setViewAs(null);
+  }
+
   function renderBottomNav() {
     const nav = document.getElementById('bottom-nav');
     nav.className = 'bottom-nav no-print';
-    if (state.user.role === 'worker') {
+    if (inWorkerView()) {
       nav.innerHTML = `
         <button type="button" class="bnav-item tab-home ${state.tab === 'home' ? 'active' : ''}" data-tab="home">
           <span class="bnav-icon">${ICONS.home}</span>
@@ -693,7 +725,7 @@
   }
 
   function getUnreadWorkerResolutions() {
-    if (!state.user || state.user.role !== 'worker') return [];
+    if (!inWorkerView()) return [];
     const seen = getSeenIds();
     return (state.objections || []).filter((o) => o.status !== 'pending' && !seen.has(Number(o.id)));
   }
@@ -2441,6 +2473,7 @@
 
     const main = document.getElementById('main-content');
     main.innerHTML = `
+      ${viewAsBannerHtml()}
       ${alertsHtml}
 
       <section class="card" style="padding:14px 12px 8px;">
@@ -2470,6 +2503,7 @@
 
     mountWeather();
 
+    bindViewAsBanner();
     document.querySelectorAll('.btn-alert-seen').forEach((btn) => {
       btn.onclick = () => {
         markResolutionsSeen([Number(btn.dataset.id)]);
@@ -2626,7 +2660,7 @@
     renderHeader('Taleplerim', 'Onay, red ve düzeltme geçmişiniz');
 
     const main = document.getElementById('main-content');
-    main.innerHTML = items.length === 0
+    main.innerHTML = viewAsBannerHtml() + (items.length === 0
       ? '<div class="card" style="text-align:center;color:var(--muted);padding:32px 16px;">Henüz gönderilmiş mesai bildirimi veya düzeltme talebiniz yok.</div>'
       : items.map((o) => `
           ${renderApprovalCard(o, false)}
@@ -2637,7 +2671,8 @@
               </button>
             </div>
           ` : ''}
-        `).join('');
+        `).join(''));
+    bindViewAsBanner();
 
     document.querySelectorAll('.btn-claim-resubmit').forEach((btn) => {
       btn.onclick = () => openWorkerClaimSheet(btn.dataset.date, 'missing_overtime', Number(btn.dataset.hr || 2));
@@ -2764,6 +2799,17 @@
         <button type="button" class="sheet-close" id="sh-close">✕</button>
       </div>
       <div class="menu-list">
+        ${state.user.role !== 'worker' ? `
+        <button type="button" class="menu-item" id="prof-viewas">
+          <div class="menu-item-left">
+            <span class="menu-icon">👁</span>
+            <div>
+              <div class="menu-item-title">${state.viewAs === 'worker' ? 'Yönetici Görünümüne Dön' : 'Personel Görünümüne Geç'}</div>
+              <div class="menu-item-sub">${state.viewAs === 'worker' ? 'Yönetim ekranlarına geri dön' : 'Çalışanların gördüğü ekranı kendi verinizle görün'}</div>
+            </div>
+          </div>
+          <span class="chevron">›</span>
+        </button>` : ''}
         <button type="button" class="menu-item" id="prof-pw">
           <div class="menu-item-left">
             <span class="menu-icon">🔑</span>
@@ -2809,6 +2855,8 @@
     `);
 
     document.getElementById('sh-close').onclick = closeSheet;
+    const viewAsBtn = document.getElementById('prof-viewas');
+    if (viewAsBtn) viewAsBtn.onclick = () => { closeSheet(); setViewAs(state.viewAs === 'worker' ? null : 'worker'); };
     document.getElementById('prof-pw').onclick = openChangePasswordSheet;
     document.getElementById('prof-upd').onclick = openUpdaterSheet;
     const srvBtn = document.getElementById('prof-server');
