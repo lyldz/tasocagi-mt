@@ -767,7 +767,7 @@
     });
 
     renderHeader(
-      'Taş Ocağı',
+      'Takvim',
       '',
       `<div class="month-inline-nav">
         <button type="button" id="m-prev-mo" title="Önceki ay">‹</button>
@@ -2915,7 +2915,16 @@
     }
   }
 
+  // Başlıktaki sürüm etiketi: tek kaynak APP_VERSION (/api/version; giriş gerektirmez).
+  async function loadVersionLabel() {
+    try {
+      const { version } = await api('/api/version');
+      document.querySelectorAll('.app-version').forEach((el) => { el.textContent = `v${version}`; });
+    } catch (_) { /* sürüm okunamazsa etiket boş kalır */ }
+  }
+
   // --- Init ---
+  loadVersionLabel();
   loadDemoAccounts();
   checkSession();
 })();
