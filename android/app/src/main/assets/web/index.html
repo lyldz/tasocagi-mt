@@ -21,7 +21,7 @@
         <img src="./icon.svg" alt="Taş Ocağı Takip Logosu" class="brand-icon" />
         <div>
           <div class="brand-eyebrow">Ilgın Belediyesi • Fen İşleri</div>
-          <h1 class="brand-title">Taş Ocağı Takip</h1>
+          <h1 class="brand-title">Taş Ocağı Takip <span class="app-version"></span></h1>
         </div>
       </div>
 
@@ -113,7 +113,14 @@
 
   <!-- APP VIEW -->
   <div id="app-view" class="app-shell hidden">
-    <header id="app-header" class="app-header no-print"></header>
+    <div class="app-topbar no-print">
+      <div class="app-brand">
+        <img src="./icon.svg" alt="" class="app-brand-icon" />
+        <span class="app-brand-name">Taş Ocağı Takip</span>
+        <span class="app-version"></span>
+      </div>
+      <header id="app-header" class="app-header"></header>
+    </div>
 
     <main id="main-content" class="app-main"></main>
 

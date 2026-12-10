@@ -115,7 +115,11 @@ button, input, select, textarea {
 
 .brand-title {
   margin: 2px 0 0;
-  font-size: 21px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 6px;
+  font-size: clamp(16px, 5vw, 21px);
   font-weight: 800;
   color: var(--ink);
   letter-spacing: -0.02em;
@@ -177,7 +181,7 @@ button, input, select, textarea {
   position: relative;
 }
 
-.app-header {
+.app-topbar {
   position: sticky;
   top: 0;
   z-index: 30;
@@ -185,7 +189,43 @@ button, input, select, textarea {
   backdrop-filter: blur(12px);
   -webkit-backdrop-filter: blur(12px);
   border-bottom: 1px solid var(--border);
-  padding: 12px 16px;
+}
+
+.app-brand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 16px 0;
+  white-space: nowrap;
+}
+
+.app-brand-icon {
+  width: 22px;
+  height: 22px;
+  border-radius: 6px;
+  flex-shrink: 0;
+}
+
+.app-brand-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 14px;
+  font-weight: 800;
+  color: var(--ink);
+}
+
+.app-version {
+  flex-shrink: 0;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--muted);
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.app-header {
+  padding: 8px 16px 12px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -270,6 +310,12 @@ button, input, select, textarea {
   font-weight: 700;
   padding: 0 4px;
   color: var(--ink);
+}
+
+/* Dar ekranda ekran başlığı ay seçiciye değmesin */
+@media (max-width: 340px) {
+  .month-inline-nav { gap: 0; padding: 3px 1px; }
+  .month-inline-nav span { padding: 0 1px; font-size: 12.5px; }
 }
 
 .avatar-btn {

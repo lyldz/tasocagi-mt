@@ -1,6 +1,6 @@
 # Taş Ocağı Mesai & Vardiya Takip (`tasocagi-mt`) — Proje Rehberi & Mimari Dokümantasyonu
 
-> **Son Güncelleme:** 2026-12-01 • **Aktif Sürüm:** `v2.6.2` (`versionCode = 262`) • **Ana Dal:** `main` (`c921256`)
+> **Son Güncelleme:** 2026-12-01 • **Aktif Sürüm:** `v2.6.3` (`versionCode = 263`) • **Ana Dal:** `main` (`c921256`)
 
 ---
 
@@ -37,7 +37,7 @@
 | Dosya / Klasör | Görev |
 |---|---|
 | `android/app/src/main/assets/web/` | `static/*` klasörünün APK içine eşitlenmiş kopyası (0 fark). |
-| `android/app/build.gradle.kts` | `tr.bel.ilgin.tasocagi`, `minSdk 24`, `targetSdk/compileSdk 35`, JDK 17, `v2.6.2` (`262`), `TASOCAGI_KEYSTORE_*` release imzası. |
+| `android/app/build.gradle.kts` | `tr.bel.ilgin.tasocagi`, `minSdk 24`, `targetSdk/compileSdk 35`, JDK 17, `v2.6.3` (`263`), `TASOCAGI_KEYSTORE_*` release imzası. |
 | `android/app/src/main/AndroidManifest.xml` | `INTERNET`, `REQUEST_INSTALL_PACKAGES`, WhatsApp `<queries>`, `allowBackup="false"`, `adjustResize`, `FileProvider`, `network_security_config.xml`. |
 | `MainActivity.kt` & `AppUpdater.kt` | WebView kabuğu, `AndroidBridge`, `SwipeRefreshLayout`, IME uyumu, paylaşım/indirme ve GitHub Releases güncelleyici. |
 | `android/app/src/test/.../AppUpdaterTest.kt` | JUnit SemVer karşılaştırma testleri. |
